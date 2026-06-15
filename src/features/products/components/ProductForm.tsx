@@ -3,7 +3,7 @@ import { Product } from '../../../types';
 import { playNotificationSound } from '../../../sound';
 import { Tag, X } from 'lucide-react';
 import { motion } from 'motion/react';
-
+import { uploadToCloudinary } from "../../../api/upload.cloudinary";
 interface ProductFormProps {
   products: Product[];
   productToEdit: Product | null;
@@ -25,8 +25,9 @@ export default function ProductForm({
   const [price, setPrice] = useState<number>(0);
   const [currency, setCurrency] = useState('Ar'); // Madagascar Ariary Ar
   const [stock, setStock] = useState<number>(10);
-  const [imageUrl, setImageUrl] = useState('');
-
+//  const [imageUrl, setImageUrl] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+const [imagePreview, setImagePreview] = useState<string>('');
   // Sizing and Color Variation states
   const [useVariants, setUseVariants] = useState(false);
   const [formVariants, setFormVariants] = useState<{ id: string; size: string; color: string; stock: number }[]>([]);
@@ -44,7 +45,8 @@ export default function ProductForm({
       setPrice(productToEdit.price);
       setCurrency(productToEdit.currency);
       setStock(productToEdit.stock);
-      setImageUrl(productToEdit.image || '');
+      setImagePreview(productToEdit.image || '');
+      setImageFile(null);
       if (productToEdit.variants && productToEdit.variants.length > 0) {
         setUseVariants(true);
         setFormVariants(productToEdit.variants);
@@ -64,7 +66,8 @@ export default function ProductForm({
       setPrice(0);
       setCurrency('Ar');
       setStock(10);
-      setImageUrl('');
+      setImageFile(null);
+      setImagePreview('');
       setUseVariants(true); // default to variations
       setFormVariants([]);
     }
@@ -72,8 +75,14 @@ export default function ProductForm({
     setNewVarColor('');
     setNewVarStock(10);
   }, [productToEdit, products]);
+ const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-  const handleSubmit = (e: React.FormEvent) => {
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+    const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !jpCode.trim() || price <= 0) {
       alert('Veuillez remplir le nom du produit, un code JP valide (e.g. JP1) et un prix positif.');
@@ -99,7 +108,10 @@ export default function ProductForm({
       const distinctColors = Array.from(new Set(formVariants.map(v => v.color.trim()).filter(Boolean)));
       finalColors = distinctColors.join(', ') || 'Unique';
     }
-
+    let imageUrl = "";
+   if (imageFile) {
+  imageUrl = await uploadToCloudinary(imageFile);
+}
     const payload = {
       name: name.trim(),
       jpCode: jpCode.trim().toUpperCase(),
@@ -108,7 +120,7 @@ export default function ProductForm({
       price: Number(price),
       currency,
       stock: finalStock,
-      image: imageUrl.trim() || undefined,
+      image: imageUrl || undefined,
       variants: finalVariants
     };
 
@@ -400,18 +412,21 @@ export default function ProductForm({
             )}
           </div>
 
-          <div>
-            <label htmlFor="form-imageUrl" className="text-slate-400 block mb-1 font-mono uppercase text-[9px] font-bold">URL Image</label>
-            <input
-              id="form-imageUrl"
-              type="url"
-              placeholder="https://images.unsplash.com/..."
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              className="w-full px-3 py-2 border rounded-xl focus:ring-1 focus:ring-indigo-500 focus:outline-none text-slate-700 text-xs truncate border-slate-200 bg-white"
+         <div>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
+          />
+
+          {imagePreview && (
+            <img
+              src={imagePreview}
+              className="w-24 h-24 mt-2 object-cover rounded-lg"
             />
-          </div>
+          )}
         </div>
+                </div>
 
         <div className="flex gap-2 pt-2 border-t border-slate-100">
           <button

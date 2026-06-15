@@ -20,9 +20,11 @@ import GlobalSearchView from './features/search';
 
 // Layout components
 import { Sidebar, Header, MobileMenu } from './shared/layouts';
+import { useProducts } from './features/products/hooks/useProducts';
 
 export default function App() {
   const state = useAppState();
+  const productState = useProducts();
 
   if (!state.isAuthenticated) {
     return <LoginAuthGateway onLoginSuccess={state.handleLoginSuccess} />;
@@ -95,12 +97,13 @@ export default function App() {
 
               {state.activeTab === 'products' && (
                 <ProductManagement
-                  products={state.products}
-                  onAddProduct={state.handleAddProduct}
-                  onEditProduct={state.handleEditProduct}
-                  onDeleteProduct={state.handleDeleteProduct}
+                  products={productState.products}
+                  onAddProduct={productState.addProduct}
+                  onEditProduct={productState.editProduct}
+                  onDeleteProduct={productState.deleteProduct}
                 />
               )}
+  
 
               {state.activeTab === 'clients' && (
                 <ClientsView
