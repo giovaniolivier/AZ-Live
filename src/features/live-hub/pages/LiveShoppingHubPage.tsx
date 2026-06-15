@@ -160,7 +160,7 @@ export default function LiveShoppingHubPage({
         <div className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight font-sans">
+              <h2 className="text-2xl font-black text-secondary tracking-tight font-sans">
                 Espace Commercial • Live Shopping
               </h2>
               <p className="text-sm text-slate-500 font-serif">
@@ -176,7 +176,7 @@ export default function LiveShoppingHubPage({
                 hub.setShowCreateForm(!hub.showCreateForm);
                 playNotificationSound('click');
               }}
-              className="px-5 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-755 hover:to-indigo-800 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-indigo-100 transition-all border-none cursor-pointer"
+              className="px-5 py-3 bg-secondary hover:bg-accent text-primary rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-secondary transition-all border-none cursor-pointer"
             >
               <PlusCircle className="h-4.5 w-4.5" /> Planifier / Lancer un Live ⚡
             </button>
@@ -196,7 +196,10 @@ export default function LiveShoppingHubPage({
                 setAssignedCollabName={hub.setAssignedCollabName}
                 editingSessionId={hub.editingSessionId}
                 onSubmit={handleCreateLive}
-                onCancel={hub.resetCreateForm}
+                onCancel={() => {
+                  hub.resetCreateForm();
+                  hub.setShowCreateForm(false);
+                }}
               />
             )}
           </AnimatePresence>

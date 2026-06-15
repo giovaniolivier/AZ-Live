@@ -49,7 +49,7 @@ export default function CollaboratorForm({ onSubmit, onClose }: CollaboratorForm
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[200] flex items-center justify-center p-4 transition-all" id="recruitment-modal">
+    <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-200 flex items-center justify-center p-4 transition-all" id="recruitment-modal">
       {/* Click backdrop to close */}
       <div className="absolute inset-0" onClick={() => { onClose(); playNotificationSound('click'); }} />
 
@@ -58,7 +58,7 @@ export default function CollaboratorForm({ onSubmit, onClose }: CollaboratorForm
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
-        className="relative w-full max-w-lg bg-gradient-to-tr from-slate-900 to-indigo-950 text-white rounded-3xl p-6 shadow-2xl border border-slate-800 space-y-5 overflow-y-auto max-h-[90vh] z-10"
+        className="relative w-full max-w-lg bg-linear-to-tr from-slate-900 to-indigo-950 text-white rounded-3xl p-6 shadow-2xl border border-slate-800 space-y-5 overflow-y-auto max-h-[90vh] z-10"
       >
         {/* Close button X */}
         <button
@@ -155,7 +155,7 @@ export default function CollaboratorForm({ onSubmit, onClose }: CollaboratorForm
             )}
           </div>
 
-          <div className="flex gap-2.5 pt-2">
+            <div className="flex gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => { onClose(); playNotificationSound('click'); }}
@@ -165,7 +165,7 @@ export default function CollaboratorForm({ onSubmit, onClose }: CollaboratorForm
             </button>
             <button
               type="submit"
-              className="flex-[2] py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider shadow-lg hover:scale-[1.01] transition-all cursor-pointer border-none flex items-center justify-center gap-1.5"
+              className="flex-2 py-3 bg-linear-to-r from-emerald-500 to-teal-500 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider shadow-lg hover:scale-[1.01] transition-all cursor-pointer border-none flex items-center justify-center gap-1.5"
             >
               <Sparkles className="h-4 w-4" /> Intégrer l'agent au secrétariat
             </button>
