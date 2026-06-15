@@ -36,12 +36,12 @@ export default function Sidebar({
   ] as const;
 
   return (
-    <aside className="hidden lg:flex lg:flex-shrink-0 lg:w-76 xl:w-80 bg-white border-r border-slate-100 flex-col h-screen sticky top-0 justify-between p-6">
+    <aside className="hidden lg:flex lg:shrink-0 lg:w-76 xl:w-80 bg-white border-r border-slate-100 flex-col h-screen sticky top-0 justify-between p-6">
       <div className="space-y-8">
         
         {/* Logo & Platform Info Branding */}
         <div className="flex items-center gap-3">
-          <div className="h-11 w-11 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-100 font-black tracking-tighter text-xl flex-shrink-0">
+          <div className="h-11 w-11 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-100 font-black tracking-tighter text-xl shrink-0">
             AZ
           </div>
           <div>
@@ -80,7 +80,7 @@ export default function Sidebar({
                 >
                   <div className="flex items-center gap-3">
                     <IconComp className={`h-4.5 w-4.5 transition-transform group-hover:scale-105 ${isSelected ? 'text-white' : 'text-slate-400 group-hover:text-slate-600 group-hover:text-slate-650'}`} />
-                    <span className="truncate max-w-[170px]">{tab.label}</span>
+                    <span className="truncate max-w-42.5">{tab.label}</span>
                   </div>
                   {tab.badge !== undefined && tab.badge > 0 && (
                     <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-black ${

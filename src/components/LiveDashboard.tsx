@@ -4,12 +4,12 @@ import { AlertTriangle } from 'lucide-react';
 import { Order, Product, ChatStatus } from '../types';
 import { playNotificationSound } from '../sound';
 
-import LiveStreamBar from '../live-hub/components/LiveStreamBar';
-import LiveMetricsRow from '../live-hub/components/LiveMetricsRow';
-import OrderQueue from '../live-hub/components/OrderQueue';
-import ManualOrderForm from '../live-hub/components/ManualOrderForm';
-import ProductDisplayCard from '../live-hub/components/ProductDisplayCard';
-import ArchiveModal from '../live-hub/components/ArchiveModal';
+import LiveStreamBar from '../features/live-hub/components/LiveStreamBar';
+import LiveMetricsRow from '../features/live-hub/components/LiveMetricsRow';
+import OrderQueue from '../features/live-hub/components/OrderQueue';
+import ManualOrderForm from '../features/live-hub/components/ManualOrderForm';
+import ProductDisplayCard from '../features/live-hub/components/ProductDisplayCard';
+import ArchiveModal from '../features/live-hub/components/ArchiveModal';
 
 interface LiveDashboardProps {
   orders: Order[];
@@ -123,7 +123,7 @@ export default function LiveDashboard({
             animate={{ opacity: 1, y: 0 }} 
             className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-center gap-2"
           >
-            <AlertTriangle className="h-4.5 w-4.5 text-rose-500 flex-shrink-0" />
+            <AlertTriangle className="h-4.5 w-4.5 text-rose-500 shrink-0" />
             <span className="font-semibold">{errorToast}</span>
           </motion.div>
         </div>

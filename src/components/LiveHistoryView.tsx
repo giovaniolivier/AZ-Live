@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { LiveSession } from '../types';
 import { Tv, Search, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
-import SessionCard from '../live-hub/components/SessionCard';
-import SessionDetailView from '../live-hub/components/SessionDetailView';
+import SessionCard from '../features/live-hub/components/SessionCard';
+import SessionDetailView from '../features/live-hub/components/SessionDetailView';
 
 interface LiveHistoryViewProps {
   liveSessions: LiveSession[];
