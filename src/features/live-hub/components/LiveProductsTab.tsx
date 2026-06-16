@@ -3,6 +3,7 @@ import { Printer, Plus, ShoppingBag } from 'lucide-react';
 import { LiveSession, Product, Order } from '../../../types';
 import { playNotificationSound } from '../../../sound';
 import { PaginationControls } from '../../../shared';
+import { getProductDisplay, getNextJpCode, getProductStock, formatPrixUnitaire } from '../../products/utils/productUtils';
 
 interface LiveProductsTabProps {
   selectedSession: LiveSession;
@@ -77,11 +78,7 @@ export default function LiveProductsTab({
     setLiveIsAddingProduct(true);
     setLiveEditingProductId(null);
     setLiveEditName('');
-    const maxJP = products.reduce((acc, curr) => {
-      const num = parseInt(curr.jpCode.replace('JP', ''), 10);
-      return !isNaN(num) && num > acc ? num : acc;
-    }, 0);
-    setLiveEditJpCode(`JP${maxJP + 1}`);
+    setLiveEditJpCode(getNextJpCode(products));
     setLiveEditPrice(35000);
     setLiveEditStock(12);
     setLiveEditSize('Freesize');
@@ -90,14 +87,16 @@ export default function LiveProductsTab({
   };
 
   const handleRowClick = (p: Product) => {
+    const display = getProductDisplay(p);
+    const firstVariant = p.variants[0];
     setLiveIsAddingProduct(false);
     setLiveEditingProductId(p.id);
     setLiveEditName(p.name);
-    setLiveEditJpCode(p.jpCode);
-    setLiveEditPrice(p.price);
-    setLiveEditStock(p.stock);
-    setLiveEditSize(p.size);
-    setLiveEditColor(p.color || '');
+    setLiveEditJpCode(firstVariant?.jpCode || display.jpCode);
+    setLiveEditPrice(firstVariant?.prixUnitaire || display.prixUnitaire);
+    setLiveEditStock(firstVariant?.stock ?? getProductStock(p));
+    setLiveEditSize(firstVariant?.size || display.size);
+    setLiveEditColor(firstVariant?.color || display.color || '');
     playNotificationSound('click');
   };
 
@@ -110,22 +109,29 @@ export default function LiveProductsTab({
     if (liveIsAddingProduct) {
       onAddProduct({
         name: liveEditName.trim(),
-        jpCode: liveEditJpCode.trim().toUpperCase(),
-        size: liveEditSize.trim() || 'Freesize',
-        color: liveEditColor.trim() || 'Unique',
-        price: Number(liveEditPrice),
-        currency: 'Ar',
-        stock: Number(liveEditStock),
+        variants: [{
+          id: `var-${Date.now()}`,
+          jpCode: liveEditJpCode.trim().toUpperCase(),
+          size: liveEditSize.trim() || 'Freesize',
+          color: liveEditColor.trim() || 'Unique',
+          prixUnitaire: Number(liveEditPrice),
+          stock: Number(liveEditStock),
+        }],
       });
       setLiveIsAddingProduct(false);
     } else if (liveEditingProductId) {
+      const existing = products.find((p) => p.id === liveEditingProductId);
+      const firstVariant = existing?.variants[0];
       onEditProduct(liveEditingProductId, {
         name: liveEditName.trim(),
-        jpCode: liveEditJpCode.trim().toUpperCase(),
-        size: liveEditSize.trim() || 'Freesize',
-        color: liveEditColor.trim() || 'Unique',
-        price: Number(liveEditPrice),
-        stock: Number(liveEditStock),
+        variants: [{
+          id: firstVariant?.id || `var-${Date.now()}`,
+          jpCode: liveEditJpCode.trim().toUpperCase(),
+          size: liveEditSize.trim() || 'Freesize',
+          color: liveEditColor.trim() || 'Unique',
+          prixUnitaire: Number(liveEditPrice),
+          stock: Number(liveEditStock),
+        }, ...(existing?.variants.slice(1) || [])],
       });
       setLiveEditingProductId(null);
     }
@@ -188,8 +194,10 @@ export default function LiveProductsTab({
               ) : (
                 displayedProds.map((p) => {
                   const isSelected = liveEditingProductId === p.id;
+                  const display = getProductDisplay(p);
+                  const primaryJp = p.variants[0]?.jpCode || display.jpCode;
                   const countOrders = sessionOrders.filter(
-                    (ord) => ord.jpCode === p.jpCode && ord.status !== 'annulé'
+                    (ord) => p.variants.some((v) => v.jpCode === ord.jpCode) && ord.status !== 'annulé'
                   ).length;
                   return (
                     <tr
@@ -201,26 +209,26 @@ export default function LiveProductsTab({
                     >
                       <td className="py-3.5 px-5">
                         <span className="font-mono text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded font-black">
-                          {p.jpCode}
+                          {display.jpCode}
                         </span>
                       </td>
                       <td className="py-3.5 px-5">
                         <div className="font-extrabold text-slate-900">{p.name}</div>
                         <div className="text-[10px] text-slate-400 font-mono">
-                          {p.size} {p.color ? `• ${p.color}` : ''}
+                          {display.size} {display.color ? `• ${display.color}` : ''}
                         </div>
                       </td>
                       <td className="py-3.5 px-5 text-center">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                            p.stock === 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                            getProductStock(p) === 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
                           }`}
                         >
-                          {p.stock} restant{p.stock > 1 ? 's' : ''}
+                          {getProductStock(p)} restant{getProductStock(p) > 1 ? 's' : ''}
                         </span>
                       </td>
                       <td className="py-3.5 px-5 text-right font-black text-indigo-600 font-sans">
-                        {p.price.toLocaleString()} Ar
+                        {formatPrixUnitaire(display.prixUnitaire)}
                       </td>
                       <td className="py-3.5 px-5 text-center" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-center gap-2">
@@ -235,7 +243,7 @@ export default function LiveProductsTab({
                             type="button"
                             disabled={countOrders === 0}
                             onClick={() => {
-                              onPrintProductClick(p.jpCode);
+                              onPrintProductClick(primaryJp);
                               playNotificationSound('click');
                             }}
                             className={`px-2 py-1 rounded text-[10px] flex items-center gap-1 font-bold transition-all border ${
@@ -252,7 +260,7 @@ export default function LiveProductsTab({
                               onClick={() => {
                                 if (
                                   confirm(
-                                    `Voulez-vous supprimer définitivement l'article ${p.jpCode} du dressing ?`
+                                    `Voulez-vous supprimer définitivement l'article ${primaryJp} du dressing ?`
                                   )
                                 ) {
                                   onDeleteProduct(p.id);

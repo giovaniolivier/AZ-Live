@@ -1,4 +1,5 @@
 import { Order, Product, LiveSession } from '../../types';
+import { getProductDisplay, getProductStock } from '../../products/utils/productUtils';
 
 export interface ProductLeaderboardItem {
   name: string;
@@ -61,7 +62,7 @@ export function computeDashboardData(orders: Order[], products: Product[], liveS
     confirmedCount +
     liveSessions.reduce((sum, s) => sum + s.orders.filter((o) => o.status !== 'annulé').length, 0);
   const totalLivesRealises = liveSessions.length;
-  const nbrArticlesEnStock = products.reduce((sum, p) => sum + p.stock, 0);
+  const nbrArticlesEnStock = products.reduce((sum, p) => sum + getProductStock(p), 0);
   const totalPayeMobileMoney = orders.filter((o) => o.isPaid).reduce((sum, o) => sum + o.price, 0);
   const deliveredCount = orders.filter((o) => o.status === 'livré').length;
   const totalCommission = totalCA * 0.025;
@@ -94,15 +95,16 @@ export function computeDashboardData(orders: Order[], products: Product[], liveS
   const productLeaderboard: ProductLeaderboardItem[] = Object.entries(countMap)
     .map(([name, count]) => {
       const prod = products.find((p) => p.name === name);
-      const price = prod?.price || 40000;
+      const display = prod ? getProductDisplay(prod) : null;
+      const prix = display?.prixUnitaire || 40000;
       return {
-        name, count, value: count * price,
-        code: prod?.jpCode || 'JP',
+        name, count, value: count * prix,
+        code: display?.jpCode || 'JP',
         image: prod?.image || '',
-        size: prod?.size || 'Unique',
-        color: prod?.color || 'Unique',
-        stock: prod?.stock ?? 10,
-        price,
+        size: display?.size || 'Unique',
+        color: display?.color || 'Unique',
+        stock: prod ? getProductStock(prod) : 10,
+        price: prix,
       };
     })
     .sort((a, b) => b.count - a.count);

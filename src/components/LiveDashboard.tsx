@@ -10,6 +10,7 @@ import OrderQueue from '../live-hub/components/OrderQueue';
 import ManualOrderForm from '../live-hub/components/ManualOrderForm';
 import ProductDisplayCard from '../live-hub/components/ProductDisplayCard';
 import ArchiveModal from '../live-hub/components/ArchiveModal';
+import { findVariantByJpCode } from '../features/products/utils/productUtils';
 
 interface LiveDashboardProps {
   orders: Order[];
@@ -79,10 +80,10 @@ export default function LiveDashboard({
   };
 
   const handleSubmitManualOrder = (jpCode: string, customerName: string) => {
-    const prod = products.find(p => p.jpCode === jpCode);
-    if (!prod) return;
+    const variant = findVariantByJpCode(products, jpCode);
+    if (!variant) return;
 
-    if (prod.stock <= 0) {
+    if (variant.stock <= 0) {
       setErrorToast(`Stock critique épuisé pour ${jpCode} ! Le JP a quand même été enregistré sur liste d'attente.`);
       setTimeout(() => setErrorToast(null), 4050);
     }

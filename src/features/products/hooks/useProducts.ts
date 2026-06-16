@@ -5,24 +5,8 @@ import {
   updateProduct,
   deleteProductApi,
 } from "../../../api/products.api";
-
 import { Product } from "../../../types";
-
-function mapProduct(item: any): Product {
-  return {
-    id: item.id.toString(),
-    name: item.nom,
-    jpCode: item.code_jp,
-    size: item.taille,
-    color: item.couleur,
-    price: parseFloat(item.prix),
-    currency: "Ar",
-    stock: item.stock,
-    image: item.photo,
-    variants: item.variantes || [],
-    vendeur_id: item.vendeur?.id,
-  };
-}
+import { mapProductFromApi } from "../utils/productUtils";
 
 export function useProducts() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -39,8 +23,7 @@ export function useProducts() {
       setError(null);
 
       const response = await fetchProducts();
-
-      const data = response.results.map(mapProduct);
+      const data = response.results.map(mapProductFromApi);
 
       setProducts(data);
     } catch (e: any) {
@@ -49,13 +32,11 @@ export function useProducts() {
       setLoading(false);
     }
   };
+
   const addProduct = async (product: Omit<Product, "id">) => {
     try {
-console.log("Test",product);
       const created = await createProduct(product);
-
-      const newProduct = mapProduct(created);
-
+      const newProduct = mapProductFromApi(created);
       setProducts((prev) => [...prev, newProduct]);
     } catch (e: any) {
       console.error(e.message);
@@ -64,9 +45,14 @@ console.log("Test",product);
 
   const editProduct = async (id: string, updates: Partial<Product>) => {
     try {
-      const updated = await updateProduct(id, updates);
-
-      const mapped = mapProduct(updated);
+      const existing = products.find((p) => p.id === id);
+      const payload = {
+        ...existing,
+        ...updates,
+        variants: updates.variants ?? existing?.variants ?? [],
+      };
+      const updated = await updateProduct(id, payload);
+      const mapped = mapProductFromApi(updated);
 
       setProducts((prev) =>
         prev.map((p) => (p.id === id ? mapped : p))
@@ -79,7 +65,6 @@ console.log("Test",product);
   const deleteProduct = async (id: string) => {
     try {
       await deleteProductApi(id);
-
       setProducts((prev) => prev.filter((p) => p.id !== id));
     } catch (e: any) {
       console.error(e.message);

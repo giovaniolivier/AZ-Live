@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PlusCircle, Send } from 'lucide-react';
 import { Product } from '../../../types';
 import { playNotificationSound } from '../../../sound';
+import { findProductByJpCode, findVariantByJpCode, formatPrixUnitaire } from '../../products/utils/productUtils';
 
 interface ManualOrderFormProps {
   products: Product[];
@@ -9,10 +10,11 @@ interface ManualOrderFormProps {
 }
 
 export default function ManualOrderForm({ products, onSubmit }: ManualOrderFormProps) {
-  const [selectedJpCode, setSelectedJpCode] = useState<string>(products[0]?.jpCode || 'JP1');
+  const [selectedJpCode, setSelectedJpCode] = useState<string>(products[0]?.variants[0]?.jpCode || 'JP1');
   const [manualCustomer, setManualCustomer] = useState<string>('');
 
-  const currentProduct = products.find(p => p.jpCode === selectedJpCode);
+  const currentProduct = findProductByJpCode(products, selectedJpCode);
+  const currentVariant = findVariantByJpCode(products, selectedJpCode);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,28 +38,30 @@ export default function ManualOrderForm({ products, onSubmit }: ManualOrderFormP
         <div>
           <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1.5 font-bold">Code JP assigné</label>
           <div className="grid grid-cols-4 gap-1">
-            {products.map((p) => (
+            {products.map((p) => {
+              const jpCode = p.variants[0]?.jpCode || 'JP';
+              return (
               <button
                 type="button"
                 key={p.id}
                 onClick={() => {
-                  setSelectedJpCode(p.jpCode);
+                  setSelectedJpCode(jpCode);
                   playNotificationSound('click');
                 }}
                 className={`p-2 rounded-xl font-black font-sans text-xs transition-all border ${
-                  selectedJpCode === p.jpCode
+                  selectedJpCode === jpCode
                     ? 'bg-slate-900 text-white border-slate-900'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                {p.jpCode}
+                {jpCode}
               </button>
-            ))}
+            )})}
           </div>
-          {currentProduct && (
+          {currentProduct && currentVariant && (
             <div className="mt-2 text-[11px] bg-slate-50 p-2.5 rounded-lg text-slate-600 flex justify-between">
               <span className="font-bold">{currentProduct.name}</span>
-              <span className="font-mono text-indigo-600 font-extrabold">{currentProduct.price.toLocaleString()} Ar</span>
+              <span className="font-mono text-indigo-600 font-extrabold">{formatPrixUnitaire(currentVariant.prixUnitaire)}</span>
             </div>
           )}
         </div>

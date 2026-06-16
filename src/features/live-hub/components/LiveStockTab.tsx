@@ -3,6 +3,7 @@ import { CheckCircle, Plus } from 'lucide-react';
 import { LiveSession, Product } from '../../../types';
 import { playNotificationSound } from '../../../sound';
 import { SearchInput } from '../../../shared';
+import { getProductDisplay, getProductStock, formatPrixUnitaire } from '../../products/utils/productUtils';
 
 interface LiveStockTabProps {
   selectedSession: LiveSession;
@@ -28,11 +29,13 @@ export default function LiveStockTab({
   const filteredStock = products.filter((p) => {
     const q = stockSearchQuery.toLowerCase().trim();
     if (!q) return true;
+    const display = getProductDisplay(p);
     return (
       p.name.toLowerCase().includes(q) ||
-      p.jpCode.toLowerCase().includes(q) ||
-      p.size.toLowerCase().includes(q) ||
-      (p.color && p.color.toLowerCase().includes(q))
+      display.jpCode.toLowerCase().includes(q) ||
+      display.size.toLowerCase().includes(q) ||
+      (display.color && display.color.toLowerCase().includes(q)) ||
+      p.variants.some((v) => v.jpCode.toLowerCase().includes(q))
     );
   });
 
@@ -104,6 +107,7 @@ export default function LiveStockTab({
                 </tr>
               ) : (
                 filteredStock.map((p) => {
+                  const display = getProductDisplay(p);
                   const isAlreadyInDressing =
                     selectedSession.selectedProductIds?.includes(p.id) || false;
                   const isChecked = selectedStockProductIds.includes(p.id);
@@ -132,26 +136,26 @@ export default function LiveStockTab({
                       </td>
                       <td className="py-3.5 px-5">
                         <span className="font-mono text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded font-black">
-                          {p.jpCode}
+                          {display.jpCode}
                         </span>
                       </td>
                       <td className="py-3.5 px-5">
                         <div className="font-extrabold text-slate-900">{p.name}</div>
                         <div className="text-[10px] text-slate-400 font-mono">
-                          {p.size} {p.color ? `• ${p.color}` : ''}
+                          {display.size} {display.color ? `• ${display.color}` : ''}
                         </div>
                       </td>
                       <td className="py-3.5 px-5 text-center">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                            p.stock === 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                            getProductStock(p) === 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
                           }`}
                         >
-                          {p.stock} restant{p.stock > 1 ? 's' : ''}
+                          {getProductStock(p)} restant{getProductStock(p) > 1 ? 's' : ''}
                         </span>
                       </td>
                       <td className="py-3.5 px-5 text-right font-black text-indigo-600 font-sans">
-                        {p.price.toLocaleString()} Ar
+                        {formatPrixUnitaire(display.prixUnitaire)}
                       </td>
                     </tr>
                   );
@@ -188,11 +192,12 @@ export default function LiveStockTab({
                 {selectedStockProductIds.map((id) => {
                   const prod = products.find((p) => p.id === id);
                   if (!prod) return null;
+                  const display = getProductDisplay(prod);
                   return (
                     <div key={prod.id} className="py-2 flex justify-between items-center text-xs">
                       <div>
                         <span className="font-mono text-[9px] bg-slate-900 text-white px-1.5 py-0.5 rounded font-black mr-2">
-                          {prod.jpCode}
+                          {display.jpCode}
                         </span>
                         <span className="font-extrabold text-slate-800">{prod.name}</span>
                       </div>

@@ -1,44 +1,88 @@
-import { Product } from "../types";
+import { Product, ProductVariant } from "../types";
+import { mapImagesToApi, mapVariantToApi } from "../features/products/utils/productUtils";
 
 const API_URL = import.meta.env.VITE_URL_BACKEND;
 
-function getHeaders() {
-  const token = "f5ced7b1d05bbce2f5d73870049c9e94638d5c0c";
-  //localStorage.getItem("token");
+function getAuthToken() {
+  return "f5ced7b1d05bbce2f5d73870049c9e94638d5c0c";
+}
 
+function getJsonHeaders() {
+  const token = getAuthToken();
   return {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Token ${token}` } : {}),
   };
 }
 
+function getAuthHeaders() {
+  const token = getAuthToken();
+  return token ? { Authorization: `Token ${token}` } : {};
+}
+
+function buildProductPayload(product: Omit<Product, "id"> | Partial<Product>) {
+  const variantes = (product.variants || []).map((v) => mapVariantToApi(v));
+  const images = mapImagesToApi(product.images || []);
+
+  return {
+    nom: product.name,
+    images,
+    photo: product.image,
+    vendeur_id: product.vendeur_id ?? 1,
+    variantes,
+  };
+}
+
+function buildProductFormData(product: Omit<Product, "id"> | Partial<Product>, imageFiles: File[]) {
+  const formData = new FormData();
+  const payload = buildProductPayload(product);
+
+  formData.append("nom", payload.nom || "");
+  formData.append("vendeur_id", String(payload.vendeur_id));
+  formData.append("variantes", JSON.stringify(payload.variantes));
+
+  imageFiles.forEach((file) => {
+    formData.append("images", file);
+  });
+
+  return formData;
+}
+
 export async function fetchProducts() {
   const res = await fetch(`${API_URL}produits/`, {
     method: "GET",
-    headers: getHeaders(),
+    headers: getJsonHeaders(),
   });
 
   if (!res.ok) {
     throw new Error("Erreur chargement produits");
   }
 
-  return res.json(); 
+  return res.json();
 }
 
-export async function createProduct(product: Omit<Product, "id">) {
+export async function createProduct(
+  product: Omit<Product, "id">,
+  imageFiles?: File[],
+) {
+  if (imageFiles?.length) {
+    const res = await fetch(`${API_URL}produits/`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: buildProductFormData(product, imageFiles),
+    });
+
+    if (!res.ok) {
+      throw new Error("Erreur création produit");
+    }
+
+    return res.json();
+  }
+
   const res = await fetch(`${API_URL}produits/`, {
     method: "POST",
-    headers: getHeaders(),
-    body: JSON.stringify({
-      nom: product.name,
-      taille: product.size,
-      couleur: product.color,
-      prix: product.price,
-      stock: product.stock,
-      photo: product.image,
-      vendeur_id: product.vendeur_id ?? 1,
-      code_jp: product.jpCode,
-    }),
+    headers: getJsonHeaders(),
+    body: JSON.stringify(buildProductPayload(product)),
   });
 
   if (!res.ok) {
@@ -48,19 +92,29 @@ export async function createProduct(product: Omit<Product, "id">) {
   return res.json();
 }
 
-export async function updateProduct(id: string, product: Partial<Product>) {
+export async function updateProduct(
+  id: string,
+  product: Partial<Product>,
+  imageFiles?: File[],
+) {
+  if (imageFiles?.length) {
+    const res = await fetch(`${API_URL}produits/${id}/`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      body: buildProductFormData(product, imageFiles),
+    });
+
+    if (!res.ok) {
+      throw new Error("Erreur modification produit");
+    }
+
+    return res.json();
+  }
+
   const res = await fetch(`${API_URL}produits/${id}/`, {
     method: "PATCH",
-    headers: getHeaders(),
-    body: JSON.stringify({
-      nom: product.name,
-      taille: product.size,
-      couleur: product.color,
-      prix: product.price,
-      stock: product.stock,
-      photo: product.image,
-      code_jp: product.jpCode,
-    }),
+    headers: getJsonHeaders(),
+    body: JSON.stringify(buildProductPayload(product)),
   });
 
   if (!res.ok) {
@@ -73,7 +127,7 @@ export async function updateProduct(id: string, product: Partial<Product>) {
 export async function deleteProductApi(id: string) {
   const res = await fetch(`${API_URL}produits/${id}/`, {
     method: "DELETE",
-    headers: getHeaders(),
+    headers: getJsonHeaders(),
   });
 
   if (!res.ok) {
@@ -81,4 +135,34 @@ export async function deleteProductApi(id: string) {
   }
 
   return true;
+}
+
+export async function deleteProductImageApi(imageId: string) {
+  const res = await fetch(`${API_URL}produits/images/${imageId}/`, {
+    method: "DELETE",
+    headers: getJsonHeaders(),
+  });
+
+  if (!res.ok) {
+    throw new Error("Erreur suppression image produit");
+  }
+
+  return true;
+}
+
+export async function createVariant(produitId: string, variant: Omit<ProductVariant, "id">) {
+  const res = await fetch(`${API_URL}produits/variants/`, {
+    method: "POST",
+    headers: getJsonHeaders(),
+    body: JSON.stringify({
+      produit: Number(produitId),
+      ...mapVariantToApi(variant),
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error("Erreur création variante");
+  }
+
+  return res.json();
 }

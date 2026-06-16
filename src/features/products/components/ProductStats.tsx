@@ -1,6 +1,7 @@
 import React from 'react';
 import { Product } from '../../../types';
 import { Package, AlertTriangle, Layers } from 'lucide-react';
+import { getProductDisplay, getProductStock, getProductStockValue } from '../utils/productUtils';
 
 interface ProductStatsProps {
   products: Product[];
@@ -9,8 +10,8 @@ interface ProductStatsProps {
 export default function ProductStats({ products }: ProductStatsProps) {
   // Calculate statistics
   const totalProductsCount = products.length;
-  const outOfStockCount = products.filter((p) => p.stock === 0).length;
-  const totalStockValue = products.reduce((sum, p) => sum + p.price * p.stock, 0);
+  const outOfStockCount = products.filter((p) => getProductStock(p) === 0).length;
+  const totalStockValue = products.reduce((sum, p) => sum + getProductStockValue(p), 0);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
