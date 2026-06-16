@@ -51,6 +51,7 @@ export default function LiveShoppingHubPage({
   onCloseLiveSession,
 }: LiveShoppingHubPageProps) {
   const hub = useLiveHub();
+  console.log("test");
 
   const selectedSession = liveSessions.find((s) => s.id === hub.selectedSessionId);
   const activeAndCreatedSessions = liveSessions.filter(
