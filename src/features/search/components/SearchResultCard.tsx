@@ -1,5 +1,5 @@
 import React from 'react';
-import { Order } from '../../types';
+import { Order } from '../../../types';
 import {
   MapPin,
   Truck,
@@ -97,7 +97,7 @@ export default function SearchResultCard({ order: ord }: SearchResultCardProps) 
 
         <div className="space-y-1.5 relative z-10">
           <p className="font-bold text-xs text-white">{locDetails}</p>
-          <div className="flex items-center gap-1 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 w-fit inline-flex">
+          <div className="inline-flex items-center gap-1 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800 w-fit">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping"></span>
             <span className="text-[10px] font-mono text-slate-400 font-bold">
               Rider en transit actif - Vitesse moyenne 45 Km/h

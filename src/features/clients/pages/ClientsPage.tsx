@@ -37,7 +37,7 @@ export default function ClientsPage({ orders, onUpdateClientInOrders }: ClientsP
     <div className="space-y-6" id="client-management-portal">
       {/* HEADER SECTION */}
       <div>
-        <h2 className="text-2xl font-black text-slate-900 tracking-tight font-sans">Répertoire & Fidélité Clients</h2>
+        <h2 className="text-2xl font-black text-secondary tracking-tight font-sans">Répertoire & Fidélité Clients</h2>
         <p className="text-sm text-slate-500 font-serif">
           Retrouvez les fiches d'achat automatisées, les numéros Airtel/Orange/Telma de vos acheteurs fidèles et
           simplifiez les contacts.

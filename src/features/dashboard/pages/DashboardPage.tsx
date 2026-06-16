@@ -25,7 +25,7 @@ export default function DashboardPage({ orders, products, liveSessions = [] }: D
     <div className="space-y-6" id="azlive-analytics-dashboard">
       {/* HEADER */}
       <div>
-        <h2 className="text-2xl font-black tracking-tight text-slate-900">Mon Tableau de Bord (Statistiques simples)</h2>
+        <h2 className="text-2xl font-black tracking-tight text-secondary">Mon Tableau de Bord (Statistiques simples)</h2>
         <p className="text-sm text-slate-500 font-serif">
           Suivez facilement vos ventes, l'argent reçu en Mobile Money et le rendement de vos produits stars.
         </p>

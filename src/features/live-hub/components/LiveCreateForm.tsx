@@ -51,7 +51,7 @@ export default function LiveCreateForm({
   return (
     <div className="bg-white rounded-3xl border border-slate-100 p-6 shadow-md">
       <div className="flex justify-between items-center pb-4 border-b">
-        <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5 uppercase font-mono text-indigo-600">
+        <h3 className="font-extrabold text-secondary text-sm flex items-center gap-1.5 uppercase font-mono">
           <Sparkles className="h-4 w-4" />{' '}
           {editingSessionId ? 'Modification du Live Direct' : "Paramétrage d'un nouveau Live Direct"}
         </h3>

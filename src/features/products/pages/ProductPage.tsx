@@ -85,7 +85,7 @@ export default function ProductPage({
       {/* HEADER SECTION */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight font-sans">Le Dressing & Codes JP</h2>
+          <h2 className="text-2xl font-black text-secondary tracking-tight font-sans">Le Dressing & Codes JP</h2>
           <p className="text-sm text-slate-500 font-serif">
             Liez vos mots-clés d'enchères en direct (ex: JP1, JP2) à vos produits réels et gérez votre stock d'articles.
           </p>
@@ -93,7 +93,7 @@ export default function ProductPage({
         {!isAdding && !editingId && (
           <button
             onClick={handleOpenAdd}
-            className="px-4.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 self-start sm:self-auto transition-colors cursor-pointer border-none"
+            className="px-4.5 py-2.5 bg-secondary hover:bg-accent text-primary rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 self-start sm:self-auto transition-colors cursor-pointer border-none"
           >
             <Plus className="h-4 w-4" /> Créer Produit JP
           </button>

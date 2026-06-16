@@ -88,8 +88,8 @@ export default function LoginAuthGateway({ onLoginSuccess }: LoginAuthGatewayPro
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between p-4 md:p-8 selection:bg-indigo-600 selection:text-white relative overflow-hidden">
       
       {/* Dynamic Background visual ornaments */}
-      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-indigo-100 rounded-full blur-[120px] opacity-40 -translate-y-1/2 pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-pink-100 rounded-full blur-[100px] opacity-30 translate-y-1/3 pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-125 h-125 bg-indigo-100 rounded-full blur-[120px] opacity-40 -translate-y-1/2 pointer-events-none" />
+      <div className="absolute bottom-0 right-1/4 w-100 h-100 bg-pink-100 rounded-full blur-[100px] opacity-30 translate-y-1/3 pointer-events-none" />
 
       <AuthHeader onShowFaq={() => setShowFaq(true)} />
 

@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { playNotificationSound } from '../sound';
 import { Order, ChatStatus } from '../types';
-import { useIntegrationsState } from '../integrations/hooks/useIntegrationsState';
-import IntegrationsHeader from '../integrations/components/IntegrationsHeader';
-import ChannelsTab from '../integrations/components/ChannelsTab';
-import LogsTab from '../integrations/components/LogsTab';
-import SecureTab from '../integrations/components/SecureTab';
-import PlaygroundPanel from '../integrations/components/PlaygroundPanel';
-import AuthModal from '../integrations/components/AuthModal';
+import { useIntegrationsState } from '../features/integrations/hooks/useIntegrationsState';
+import IntegrationsHeader from '../features/integrations/components/IntegrationsHeader';
+import ChannelsTab from '../features/integrations/components/ChannelsTab';
+import LogsTab from '../features/integrations/components/LogsTab';
+import SecureTab from '../features/integrations/components/SecureTab';
+import PlaygroundPanel from '../features/integrations/components/PlaygroundPanel';
+import AuthModal from '../features/integrations/components/AuthModal';
 
 interface IntegrationsViewProps {
   orders: Order[];
@@ -133,7 +133,7 @@ export default function IntegrationsView({
       {/* OAuth Modal */}
       <AuthModal
         authModal={authModal}
-        onClose={() => setAuthModal(prev => ({ ...prev, isOpen: false }))}
+        onClose={() => setAuthModal({ ...authModal, isOpen: false })}
         onNextStep={handleNextStep}
         onPrevStep={handlePrevStep}
         onTogglePageChoice={handleTogglePageChoice}

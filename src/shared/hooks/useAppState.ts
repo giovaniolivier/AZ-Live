@@ -16,9 +16,29 @@ import {
 } from '../../features/products/utils/productUtils';
 
 export function useAppState() {
-  const [activeTab, setActiveTab] = useState<
+  const [activeTabState, setActiveTabState] = useState<
     'dashboard' | 'live_hub' | 'products' | 'clients' | 'collaborators' | 'search'
-  >('live_hub');
+  >(() => {
+    const stored = localStorage.getItem('azlive_active_tab') as
+      | 'dashboard'
+      | 'live_hub'
+      | 'products'
+      | 'clients'
+      | 'collaborators'
+      | 'search'
+      | null;
+    return stored || 'live_hub';
+  });
+
+  const setActiveTab = (tab: 'dashboard' | 'live_hub' | 'products' | 'clients' | 'collaborators' | 'search') => {
+    setActiveTabState(tab);
+    try {
+      localStorage.setItem('azlive_active_tab', tab);
+    } catch (e) {
+      // ignore write errors (e.g., storage disabled)
+    }
+  };
+  const activeTab = activeTabState;
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     return localStorage.getItem('azlive_authenticated') === 'true';
   });

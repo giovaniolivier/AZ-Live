@@ -31,7 +31,7 @@ export default function CollaboratorsPage({
       {/* PANEL INTRO TITLE */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight font-sans">Gestion des Collaborateurs</h2>
+          <h2 className="text-2xl font-black text-secondary tracking-tight font-sans">Gestion des Collaborateurs</h2>
           <p className="text-sm text-slate-500 font-serif">
             Affectez vos commerciaux de secrétariat à des pages Facebook et suivez leur performance de saisie et de
             validation.
@@ -39,7 +39,7 @@ export default function CollaboratorsPage({
         </div>
         <button
           onClick={() => { setShowAddForm(true); playNotificationSound('click'); }}
-          className="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-indigo-100 transition-all border-none"
+          className="px-5 py-3 bg-secondary hover:bg-accent text-primary rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-md shadow-secondary transition-all border-none"
         >
           <UserPlus className="h-4.5 w-4.5" /> Recruter un opérateur
         </button>
