@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react';
 import { Tv, Loader } from 'lucide-react';
 import { Order, Product, ChatStatus } from '../../../types';
 import OrderCard from './OrderCard';
+import { findVariantByJpCode } from '../../products/utils/productUtils';
 
 interface OrderQueueProps {
   orders: Order[];
@@ -61,8 +62,8 @@ export default function OrderQueue({
             {orders.map((ord) => {
               const sameKeyJPList = jpMap.get(ord.jpCode) || [];
               const positionInQueue = sameKeyJPList.findIndex(x => x.id === ord.id) + 1;
-              const jpProduct = products.find(p => p.jpCode === ord.jpCode);
-              const isOutOfStock = jpProduct ? (jpProduct.stock < positionInQueue) : false;
+              const jpVariant = findVariantByJpCode(products, ord.jpCode);
+              const isOutOfStock = jpVariant ? (jpVariant.stock < positionInQueue) : false;
 
               return (
                 <OrderCard

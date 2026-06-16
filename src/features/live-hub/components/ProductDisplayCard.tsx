@@ -1,11 +1,14 @@
 import React from 'react';
 import { Product } from '../../../types';
+import { getProductDisplay, getProductStock, formatPrixUnitaire } from '../../products/utils/productUtils';
 
 interface ProductDisplayCardProps {
   currentProduct?: Product;
 }
 
 export default function ProductDisplayCard({ currentProduct }: ProductDisplayCardProps) {
+  const display = currentProduct ? getProductDisplay(currentProduct) : null;
+
   return (
     <>
       {/* ACTIVE PRODUCT LABEL PLACARD FOR SELLER (Point 3) */}
@@ -21,18 +24,18 @@ export default function ProductDisplayCard({ currentProduct }: ProductDisplayCar
               ★ FEUILLE DE PRESENTATION DIRECT ★
             </span>
             <h2 className="text-4xl font-black text-slate-950 font-mono tracking-tight">
-              {currentProduct.jpCode}
+              {display?.jpCode}
             </h2>
             <p className="text-xs text-slate-600 font-serif mt-1 font-semibold">
               {currentProduct.name}
             </p>
             <p className="text-2xl font-black text-indigo-650 text-indigo-600 font-sans mt-1.5">
-              {currentProduct.price.toLocaleString()} Ar
+              {display ? formatPrixUnitaire(display.prixUnitaire) : ''}
             </p>
             
             <div className="mt-4 flex justify-center">
               <span className="bg-slate-100 text-slate-800 text-[10px] font-mono font-bold py-1 px-3 rounded-full">
-                Stock: {currentProduct.stock} restant
+                Stock: {currentProduct ? getProductStock(currentProduct) : 0} restant
               </span>
             </div>
           </div>

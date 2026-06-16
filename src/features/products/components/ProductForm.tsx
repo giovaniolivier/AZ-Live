@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Product } from '../../../types';
+import { Product, ProductImage } from '../../../types';
 import { playNotificationSound } from '../../../sound';
-import { Tag, X } from 'lucide-react';
+import { Tag, X, ImagePlus } from 'lucide-react';
 import { motion } from 'motion/react';
-
+import { uploadToCloudinary } from "../../../api/upload.cloudinary";
+import { getNextJpCode, resolveProductImageUrl } from '../utils/productUtils';
 interface ProductFormProps {
   products: Product[];
   productToEdit: Product | null;
@@ -22,68 +23,105 @@ export default function ProductForm({
   const [jpCode, setJpCode] = useState('');
   const [size, setSize] = useState('');
   const [color, setColor] = useState('');
-  const [price, setPrice] = useState<number>(0);
-  const [currency, setCurrency] = useState('Ar'); // Madagascar Ariary Ar
+  const [prixUnitaire, setPrixUnitaire] = useState<number>(0);
   const [stock, setStock] = useState<number>(10);
-  const [imageUrl, setImageUrl] = useState('');
-
-  // Sizing and Color Variation states
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [existingImages, setExistingImages] = useState<ProductImage[]>([]);
+  const [newImagePreviews, setNewImagePreviews] = useState<string[]>([]);
   const [useVariants, setUseVariants] = useState(false);
-  const [formVariants, setFormVariants] = useState<{ id: string; size: string; color: string; stock: number }[]>([]);
+  const [formVariants, setFormVariants] = useState<{ id: string; size: string; color: string; stock: number; jpCode: string; prixUnitaire: number }[]>([]);
   const [newVarSize, setNewVarSize] = useState('M');
   const [newVarColor, setNewVarColor] = useState('');
   const [newVarStock, setNewVarStock] = useState<number>(10);
+  const [newVarPrixUnitaire, setNewVarPrixUnitaire] = useState<number>(0);
 
   // Initialize form states
   useEffect(() => {
     if (productToEdit) {
       setName(productToEdit.name);
-      setJpCode(productToEdit.jpCode);
-      setSize(productToEdit.size);
-      setColor(productToEdit.color);
-      setPrice(productToEdit.price);
-      setCurrency(productToEdit.currency);
-      setStock(productToEdit.stock);
-      setImageUrl(productToEdit.image || '');
+      setExistingImages(
+        productToEdit.images?.length
+          ? productToEdit.images
+          : productToEdit.image
+            ? [{ id: 'legacy', url: resolveProductImageUrl(productToEdit.image) || productToEdit.image }]
+            : []
+      );
+      setImageFiles([]);
+      setNewImagePreviews([]);
       if (productToEdit.variants && productToEdit.variants.length > 0) {
-        setUseVariants(true);
-        setFormVariants(productToEdit.variants);
+        setUseVariants(productToEdit.variants.length > 1);
+        setFormVariants(productToEdit.variants.map((v) => ({
+          id: v.id,
+          size: v.size,
+          color: v.color,
+          stock: v.stock,
+          jpCode: v.jpCode,
+          prixUnitaire: v.prixUnitaire,
+        })));
+        const first = productToEdit.variants[0];
+        setJpCode(first.jpCode);
+        setPrixUnitaire(first.prixUnitaire);
+        setSize(first.size);
+        setColor(first.color);
+        setStock(first.stock);
       } else {
         setUseVariants(false);
         setFormVariants([]);
+        setJpCode('');
+        setPrixUnitaire(0);
+        setSize('Freesize');
+        setColor('');
+        setStock(10);
       }
     } else {
       setName('');
-      const maxJP = products.reduce((acc, curr) => {
-        const num = parseInt(curr.jpCode.replace('JP', ''), 10);
-        return !isNaN(num) && num > acc ? num : acc;
-      }, 0);
-      setJpCode(`JP${maxJP + 1}`);
+      const nextCode = getNextJpCode(products);
+      setJpCode(nextCode);
       setSize('Freesize');
       setColor('');
-      setPrice(0);
-      setCurrency('Ar');
+      setPrixUnitaire(0);
       setStock(10);
-      setImageUrl('');
-      setUseVariants(true); // default to variations
+      setImageFiles([]);
+      setExistingImages([]);
+      setNewImagePreviews([]);
+      setUseVariants(true);
       setFormVariants([]);
     }
     setNewVarSize('M');
     setNewVarColor('');
     setNewVarStock(10);
+    setNewVarPrixUnitaire(0);
   }, [productToEdit, products]);
+ const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
 
-  const handleSubmit = (e: React.FormEvent) => {
+    setImageFiles((prev) => [...prev, ...files]);
+    setNewImagePreviews((prev) => [
+      ...prev,
+      ...files.map((file) => URL.createObjectURL(file)),
+    ]);
+    e.target.value = '';
+  };
+
+  const removeExistingImage = (imageId: string) => {
+    setExistingImages((prev) => prev.filter((img) => img.id !== imageId));
+    playNotificationSound('click');
+  };
+
+  const removeNewImage = (index: number) => {
+    setImageFiles((prev) => prev.filter((_, i) => i !== index));
+    setNewImagePreviews((prev) => prev.filter((_, i) => i !== index));
+    playNotificationSound('click');
+  };
+    const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !jpCode.trim() || price <= 0) {
-      alert('Veuillez remplir le nom du produit, un code JP valide (e.g. JP1) et un prix positif.');
+    if (!name.trim()) {
+      alert('Veuillez remplir le nom du produit.');
       return;
     }
 
-    let finalStock = Number(stock);
-    let finalSizes = size.trim() || 'Freesize';
-    let finalColors = color.trim() || 'Unique';
-    let finalVariants = undefined;
+    let finalVariants: { id: string; size: string; color: string; stock: number; jpCode: string; prixUnitaire: number }[] = [];
 
     if (useVariants) {
       if (formVariants.length === 0) {
@@ -91,25 +129,45 @@ export default function ProductForm({
         return;
       }
       finalVariants = formVariants;
-      finalStock = formVariants.reduce((sum, v) => sum + v.stock, 0);
-
-      const distinctSizes = Array.from(new Set(formVariants.map(v => v.size.trim()).filter(Boolean)));
-      finalSizes = distinctSizes.join(', ') || 'Freesize';
-
-      const distinctColors = Array.from(new Set(formVariants.map(v => v.color.trim()).filter(Boolean)));
-      finalColors = distinctColors.join(', ') || 'Unique';
+    } else {
+      if (!jpCode.trim() || prixUnitaire <= 0) {
+        alert('Veuillez remplir un code JP valide (e.g. JP1) et un prix unitaire positif.');
+        return;
+      }
+      finalVariants = [{
+        id: `var-${Date.now()}`,
+        size: size.trim() || 'Freesize',
+        color: color.trim() || 'Unique',
+        stock: Number(stock),
+        jpCode: jpCode.trim().toUpperCase(),
+        prixUnitaire: Number(prixUnitaire),
+      }];
     }
+
+    const uploadedUrls = imageFiles.length
+      ? await Promise.all(imageFiles.map((file) => uploadToCloudinary(file)))
+      : [];
+
+    const finalImages: ProductImage[] = [
+      ...existingImages,
+      ...uploadedUrls.map((url, index) => ({
+        id: `temp-${Date.now()}-${index}`,
+        url,
+      })),
+    ];
 
     const payload = {
       name: name.trim(),
-      jpCode: jpCode.trim().toUpperCase(),
-      size: finalSizes,
-      color: finalColors,
-      price: Number(price),
-      currency,
-      stock: finalStock,
-      image: imageUrl.trim() || undefined,
-      variants: finalVariants
+      image: finalImages[0]?.url || undefined,
+      images: finalImages,
+      variants: finalVariants.map((v) => ({
+        id: v.id,
+        size: v.size,
+        color: v.color,
+        stock: v.stock,
+        jpCode: v.jpCode.trim().toUpperCase(),
+        prixUnitaire: Number(v.prixUnitaire),
+      })),
     };
 
     onSave(payload);
@@ -164,34 +222,6 @@ export default function ProductForm({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label htmlFor="form-price" className="text-slate-400 block mb-1 font-mono uppercase text-[9px] font-bold">Prix d'Enchère*</label>
-              <input
-                id="form-price"
-                type="number"
-                required
-                placeholder="e.g. 45000"
-                value={price || ''}
-                onChange={(e) => setPrice(Number(e.target.value))}
-                className="w-full px-3 py-2 border rounded-xl focus:ring-1 focus:ring-indigo-500 focus:outline-none font-black text-slate-800 text-xs bg-white border-slate-200"
-              />
-            </div>
-            <div>
-              <label htmlFor="form-currency" className="text-slate-400 block mb-1 font-mono uppercase text-[9px] font-bold">Devise</label>
-              <select
-                id="form-currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                className="w-full px-3 py-2 border rounded-xl bg-slate-50 focus:ring-1 focus:ring-indigo-500 focus:outline-none font-semibold text-slate-800 text-xs border-slate-200"
-              >
-                <option value="Ar">Ar (Ariary)</option>
-                <option value="FCFA">FCFA</option>
-                <option value="EUR">EUR (€)</option>
-              </select>
-            </div>
-          </div>
-
           {/* Toggle Sizing & Color Variations */}
           <div className="bg-indigo-50/40 rounded-2xl p-4 border border-indigo-100/60 space-y-3">
             <div className="flex items-center justify-between">
@@ -217,7 +247,7 @@ export default function ProductForm({
               <div className="space-y-3 pt-0.5 animate-fadeIn">
                 {/* Add Variant Widget */}
                 <div className="p-3 bg-white border border-slate-100 rounded-xl space-y-2.5">
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="text-slate-400 block mb-0.5 font-mono uppercase text-[8px] font-bold">Taille</label>
                       <input
@@ -248,6 +278,17 @@ export default function ProductForm({
                         className="w-full px-2 py-1.5 border border-slate-200 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:outline-none font-black text-slate-800 text-[11px] bg-slate-50/30"
                       />
                     </div>
+                    <div>
+                      <label className="text-slate-400 block mb-0.5 font-mono uppercase text-[8px] font-bold">Prix unitaire (Ar)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="e.g. 45000"
+                        value={newVarPrixUnitaire || ''}
+                        onChange={(e) => setNewVarPrixUnitaire(Number(e.target.value))}
+                        className="w-full px-2 py-1.5 border border-slate-200 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:outline-none font-black text-slate-800 text-[11px] bg-slate-50/30"
+                      />
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -260,6 +301,14 @@ export default function ProductForm({
                         alert('Spécifiez la couleur (ex: Noir, Rouge)');
                         return;
                       }
+                      if (!jpCode.trim()) {
+                        alert('Spécifiez un code JP pour cette variante.');
+                        return;
+                      }
+                      if (newVarPrixUnitaire <= 0) {
+                        alert('Spécifiez un prix unitaire positif pour cette variante.');
+                        return;
+                      }
                       const matchIndex = formVariants.findIndex(
                         v => v.size.trim().toLowerCase() === newVarSize.trim().toLowerCase() &&
                           v.color.trim().toLowerCase() === newVarColor.trim().toLowerCase()
@@ -268,14 +317,26 @@ export default function ProductForm({
                         alert('Cette combinaison de Taille & Couleur existe déjà !');
                         return;
                       }
+                      if (formVariants.some(v => v.jpCode.toLowerCase() === jpCode.trim().toLowerCase())) {
+                        alert('Ce code JP est déjà utilisé dans ce formulaire !');
+                        return;
+                      }
                       const customVariant = {
                         id: `var-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
                         size: newVarSize.toUpperCase().trim(),
                         color: newVarColor.trim(),
-                        stock: Number(newVarStock)
+                        stock: Number(newVarStock),
+                        jpCode: jpCode.trim().toUpperCase(),
+                        prixUnitaire: Number(newVarPrixUnitaire),
                       };
                       setFormVariants([...formVariants, customVariant]);
                       setNewVarColor('');
+                      setNewVarPrixUnitaire(0);
+                      setJpCode(getNextJpCode([...products, {
+                        id: 'temp',
+                        name,
+                        variants: [...formVariants, customVariant],
+                      }]));
                       playNotificationSound('confirm');
                     }}
                     className="w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[9px] font-extrabold uppercase tracking-wider transition-colors cursor-pointer text-center"
@@ -290,8 +351,10 @@ export default function ProductForm({
                     <table className="w-full text-[11px] text-slate-700">
                       <thead className="bg-slate-50 font-mono text-[8.5px] uppercase text-slate-400 font-bold border-b border-slate-50 select-none">
                         <tr>
+                          <th className="py-1 px-2 text-left">Code JP</th>
                           <th className="py-1 px-2 text-left">Taille</th>
                           <th className="py-1 px-2 text-left">Couleur</th>
+                          <th className="py-1 px-2 text-right">Prix unit.</th>
                           <th className="py-1 px-2 text-center w-24">Stock</th>
                           <th className="py-1 px-1.5 text-center w-6"></th>
                         </tr>
@@ -299,8 +362,10 @@ export default function ProductForm({
                       <tbody className="divide-y divide-slate-50">
                         {formVariants.map((v, idx) => (
                           <tr key={v.id || idx} className="hover:bg-slate-50/30">
+                            <td className="py-1.5 px-2 font-mono font-bold text-slate-800 text-[10.5px]">{v.jpCode}</td>
                             <td className="py-1.5 px-2 font-mono font-bold text-slate-800 text-[10.5px]">{v.size}</td>
                             <td className="py-1.5 px-2 font-medium text-slate-600 text-[10.5px]">{v.color}</td>
+                            <td className="py-1.5 px-2 text-right font-black text-indigo-600 text-[10.5px]">{v.prixUnitaire.toLocaleString()} Ar</td>
                             <td className="py-1 px-2 text-center">
                               <div className="flex items-center justify-center gap-1">
                                 <button
@@ -363,6 +428,19 @@ export default function ProductForm({
               <div className="space-y-2.5 pt-0.5">
                 <div className="grid grid-cols-2 gap-2">
                   <div>
+                    <label htmlFor="form-prix-unitaire" className="text-slate-400 block mb-0.5 font-mono uppercase text-[9px] font-bold">Prix unitaire (Ar)*</label>
+                    <input
+                      id="form-prix-unitaire"
+                      type="number"
+                      min="0"
+                      required={!useVariants}
+                      placeholder="e.g. 45000"
+                      value={prixUnitaire || ''}
+                      onChange={(e) => setPrixUnitaire(Number(e.target.value))}
+                      className="w-full px-2.5 py-1.5 border rounded-xl focus:ring-1 focus:ring-indigo-500 focus:outline-none font-black text-slate-800 text-xs bg-white border-slate-200"
+                    />
+                  </div>
+                  <div>
                     <label htmlFor="form-stock" className="text-slate-400 block mb-0.5 font-mono uppercase text-[9px] font-bold">Stock Initial*</label>
                     <input
                       id="form-stock"
@@ -384,34 +462,83 @@ export default function ProductForm({
                       className="w-full px-2.5 py-1.5 border rounded-xl focus:ring-1 focus:ring-indigo-500 focus:outline-none font-semibold text-slate-800 text-xs bg-white border-slate-200"
                     />
                   </div>
-                </div>
-                <div>
-                  <label htmlFor="form-color" className="text-slate-400 block mb-0.5 font-mono uppercase text-[9px] font-bold">Couleur / Motif Unique</label>
-                  <input
-                    id="form-color"
-                    type="text"
-                    placeholder="Standard, Corail..."
-                    value={color}
-                    onChange={(e) => setColor(e.target.value)}
-                    className="w-full px-2.5 py-1.5 border rounded-xl focus:ring-1 focus:ring-indigo-500 focus:outline-none font-semibold text-slate-800 text-xs bg-white border-slate-200"
-                  />
+                  <div>
+                    <label htmlFor="form-color" className="text-slate-400 block mb-0.5 font-mono uppercase text-[9px] font-bold">Couleur / Motif Unique</label>
+                    <input
+                      id="form-color"
+                      type="text"
+                      placeholder="Standard, Corail..."
+                      value={color}
+                      onChange={(e) => setColor(e.target.value)}
+                      className="w-full px-2.5 py-1.5 border rounded-xl focus:ring-1 focus:ring-indigo-500 focus:outline-none font-semibold text-slate-800 text-xs bg-white border-slate-200"
+                    />
+                  </div>
                 </div>
               </div>
             )}
           </div>
 
-          <div>
-            <label htmlFor="form-imageUrl" className="text-slate-400 block mb-1 font-mono uppercase text-[9px] font-bold">URL Image</label>
-            <input
-              id="form-imageUrl"
-              type="url"
-              placeholder="https://images.unsplash.com/..."
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              className="w-full px-3 py-2 border rounded-xl focus:ring-1 focus:ring-indigo-500 focus:outline-none text-slate-700 text-xs truncate border-slate-200 bg-white"
-            />
-          </div>
+         <div className="space-y-2.5">
+          <label
+            htmlFor="form-images"
+            className="flex flex-col items-center justify-center gap-2 px-4 py-4 border border-dashed border-slate-200 rounded-xl bg-slate-50/40 hover:bg-indigo-50/30 hover:border-indigo-200 transition-colors cursor-pointer"
+          >
+            <ImagePlus className="h-5 w-5 text-indigo-600" />
+            <span className="text-[10px] font-mono uppercase font-bold text-slate-500 text-center">
+              Ajouter des images produit
+            </span>
+            <span className="text-[9px] text-slate-400 font-serif">
+              Sélection multiple — JPG, PNG, WEBP
+            </span>
+          </label>
+          <input
+            id="form-images"
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleImageChange}
+            className="sr-only"
+          />
+
+          {(existingImages.length > 0 || newImagePreviews.length > 0) && (
+            <div className="grid grid-cols-3 gap-2">
+              {existingImages.map((img) => (
+                <div key={img.id} className="relative group">
+                  <img
+                    src={img.url}
+                    alt="Image produit existante"
+                    className="w-full h-20 object-cover rounded-lg border border-slate-200"
+                    referrerPolicy="no-referrer"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeExistingImage(img.id)}
+                    className="absolute top-1 right-1 p-0.5 rounded-full bg-rose-500 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              {newImagePreviews.map((preview, index) => (
+                <div key={`new-${index}`} className="relative group">
+                  <img
+                    src={preview}
+                    alt="Nouvelle image produit"
+                    className="w-full h-20 object-cover rounded-lg border border-indigo-200"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeNewImage(index)}
+                    className="absolute top-1 right-1 p-0.5 rounded-full bg-rose-500 text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+                </div>
 
         <div className="flex gap-2 pt-2 border-t border-slate-100">
           <button

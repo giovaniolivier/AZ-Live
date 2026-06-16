@@ -4,6 +4,7 @@ import { AlertTriangle } from 'lucide-react';
 import { Order, Product, ChatStatus } from '../types';
 import { playNotificationSound } from '../sound';
 
+import { findVariantByJpCode } from '../features/products/utils/productUtils';
 import LiveStreamBar from '../features/live-hub/components/LiveStreamBar';
 import LiveMetricsRow from '../features/live-hub/components/LiveMetricsRow';
 import OrderQueue from '../features/live-hub/components/OrderQueue';
@@ -79,10 +80,10 @@ export default function LiveDashboard({
   };
 
   const handleSubmitManualOrder = (jpCode: string, customerName: string) => {
-    const prod = products.find(p => p.jpCode === jpCode);
-    if (!prod) return;
+    const variant = findVariantByJpCode(products, jpCode);
+    if (!variant) return;
 
-    if (prod.stock <= 0) {
+    if (variant.stock <= 0) {
       setErrorToast(`Stock critique épuisé pour ${jpCode} ! Le JP a quand même été enregistré sur liste d'attente.`);
       setTimeout(() => setErrorToast(null), 4050);
     }

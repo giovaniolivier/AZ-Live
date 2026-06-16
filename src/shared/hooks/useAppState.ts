@@ -9,6 +9,11 @@ import {
   INITIAL_COLLABORATORS,
 } from '../constants/data';
 import { playNotificationSound } from '../services/sound';
+import {
+  findProductByJpCode,
+  findVariantByJpCode,
+  getProductDisplay,
+} from '../../features/products/utils/productUtils';
 
 export function useAppState() {
   const [activeTabState, setActiveTabState] = useState<
@@ -77,9 +82,9 @@ export function useAppState() {
       if (allowedProducts.length === 0) return;
       const product = allowedProducts[Math.floor(Math.random() * allowedProducts.length)];
 
-      let variant = null;
-      let sizeText = product.size;
-      let colorText = product.color;
+      let variant = product.variants[0] ?? null;
+      let sizeText = variant?.size || 'Unique';
+      let colorText = variant?.color || 'Unique';
       let customComment = '';
 
       if (product.variants && product.variants.length > 0) {
@@ -91,23 +96,26 @@ export function useAppState() {
         }
       }
 
+      const jpCode = variant?.jpCode || product.variants[0]?.jpCode || 'JP';
+      const prix = variant?.prixUnitaire || product.variants[0]?.prixUnitaire || 0;
+
       if (variant) {
         const commentTemplates = [
-          `${product.jpCode} ${sizeText} ${colorText} s'il vous plaît!`,
-          `${product.jpCode} en ${colorText} taille ${sizeText} je prends`,
-          `Manao commande de ${product.jpCode} (${sizeText} - ${colorText})`,
-          `${product.jpCode} kely ${colorText} size ${sizeText} band`,
-          `Afaka mahazo ${product.jpCode} kosa ve, taille ${sizeText} ${colorText}?`,
+          `${jpCode} ${sizeText} ${colorText} s'il vous plaît!`,
+          `${jpCode} en ${colorText} taille ${sizeText} je prends`,
+          `Manao commande de ${jpCode} (${sizeText} - ${colorText})`,
+          `${jpCode} kely ${colorText} size ${sizeText} band`,
+          `Afaka mahazo ${jpCode} kosa ve, taille ${sizeText} ${colorText}?`,
         ];
         customComment = commentTemplates[Math.floor(Math.random() * commentTemplates.length)];
       } else {
         const keywordSample = CAPTURE_PHRASES[Math.floor(Math.random() * CAPTURE_PHRASES.length)];
         customComment = keywordSample
-          .replace('JP1', product.jpCode)
-          .replace('JP2', product.jpCode)
-          .replace('JP3', product.jpCode)
-          .replace('JP4', product.jpCode)
-          .replace('JP5', product.jpCode);
+          .replace('JP1', jpCode)
+          .replace('JP2', jpCode)
+          .replace('JP3', jpCode)
+          .replace('JP4', jpCode)
+          .replace('JP5', jpCode);
       }
 
       const now = new Date();
@@ -115,14 +123,14 @@ export function useAppState() {
 
       const simulatedClaim: Order = {
         id: `sim-${Date.now()}`,
-        jpCode: product.jpCode,
+        jpCode,
         customerName: client.name,
         customerPhone: client.phone,
         customerHandle: client.handle,
         productId: product.id,
         productName: product.name,
-        price: product.price,
-        currency: product.currency,
+        price: prix,
+        currency: 'Ar',
         orderTime: timeStr,
         status: 'JP capturé',
         isPriority: Math.random() > 0.8,
@@ -130,8 +138,8 @@ export function useAppState() {
         chatMessage: `Bonjour 👋 Vous avez écrit "${customComment}". Votre article ${
           product.name
         } (${
-          product.jpCode
-        }) est réservé pour ${product.price.toLocaleString()} Ar. Merci de nous envoyer votre NOM, TÉLÉPHONE, ADRESSE et d'effectuer le transfert par Mobile Money (Mvola, Orange Money ou Airtel) pour valider !`,
+          jpCode
+        }) est réservé pour ${prix.toLocaleString()} Ar. Merci de nous envoyer votre NOM, TÉLÉPHONE, ADRESSE et d'effectuer le transfert par Mobile Money (Mvola, Orange Money ou Airtel) pour valider !`,
         remindersCount: 0,
         deliveryStatus: 'au bureau',
         deliveryAddress: client.address,
@@ -144,16 +152,11 @@ export function useAppState() {
 
       setProducts((prev) =>
         prev.map((p) => {
-          if (p.id === product.id) {
-            if (p.variants && p.variants.length > 0 && variant) {
-              const updatedVariants = p.variants.map((v) =>
-                v.id === variant.id ? { ...v, stock: Math.max(0, v.stock - 1) } : v
-              );
-              const totalStock = updatedVariants.reduce((sum, v) => sum + v.stock, 0);
-              return { ...p, variants: updatedVariants, stock: totalStock };
-            } else {
-              return { ...p, stock: Math.max(0, p.stock - 1) };
-            }
+          if (p.id === product.id && variant) {
+            const updatedVariants = p.variants.map((v) =>
+              v.id === variant.id ? { ...v, stock: Math.max(0, v.stock - 1) } : v
+            );
+            return { ...p, variants: updatedVariants };
           }
           return p;
         })
@@ -224,7 +227,10 @@ export function useAppState() {
     setProducts(
       INITIAL_PRODUCTS.map((p) => ({
         ...p,
-        stock: 5 + Math.floor(Math.random() * 8),
+        variants: p.variants.map((v) => ({
+          ...v,
+          stock: 5 + Math.floor(Math.random() * 8),
+        })),
       }))
     );
 
@@ -256,8 +262,9 @@ export function useAppState() {
     chatStatus: ChatStatus,
     sessionId?: string
   ) => {
-    const product = products.find((p) => p.jpCode === jpCode);
-    if (!product) return;
+    const product = findProductByJpCode(products, jpCode);
+    const variant = findVariantByJpCode(products, jpCode);
+    if (!product || !variant) return;
 
     const now = new Date();
     const timeStr = now.toTimeString().split(' ')[0];
@@ -276,15 +283,15 @@ export function useAppState() {
       customerHandle: `@${customerName.toLowerCase().replace(/\s+/g, '_')}`,
       productId: product.id,
       productName: product.name,
-      price: product.price,
-      currency: product.currency,
+      price: variant.prixUnitaire,
+      currency: 'Ar',
       orderTime: timeStr,
       status: 'JP capturé',
       isPriority: true,
       chatStatus,
       chatMessage: `Bonjour 👋 Votre commande pour ${
         product.name
-      } (${jpCode}) est réservée pour ${product.price.toLocaleString()} Ar. Merci d'envoyer votre reçu de paiement Mobile Money pour valider !`,
+      } (${jpCode}) est réservée pour ${variant.prixUnitaire.toLocaleString()} Ar. Merci d'envoyer votre reçu de paiement Mobile Money pour valider !`,
       remindersCount: 0,
       deliveryStatus: 'au bureau',
       deliveryAddress: 'Lot II M 40 Bis, Antananarivo',
@@ -297,21 +304,11 @@ export function useAppState() {
 
     setProducts((prev) =>
       prev.map((p) => {
-        if (p.jpCode === jpCode) {
-          if (p.variants && p.variants.length > 0) {
-            let decremented = false;
-            const updatedVariants = p.variants.map((v) => {
-              if (!decremented && v.stock > 0) {
-                decremented = true;
-                return { ...v, stock: v.stock - 1 };
-              }
-              return v;
-            });
-            const totalStock = updatedVariants.reduce((sum, v) => sum + v.stock, 0);
-            return { ...p, variants: updatedVariants, stock: totalStock };
-          } else {
-            return { ...p, stock: Math.max(0, p.stock - 1) };
-          }
+        if (p.id === product.id) {
+          const updatedVariants = p.variants.map((v) =>
+            v.jpCode === jpCode ? { ...v, stock: Math.max(0, v.stock - 1) } : v
+          );
+          return { ...p, variants: updatedVariants };
         }
         return p;
       })
@@ -354,6 +351,7 @@ export function useAppState() {
     const p: Product = {
       ...newProd,
       id: `prod-${Date.now()}`,
+      variants: newProd.variants || [],
     };
     setProducts((prev) => [...prev, p]);
   };
@@ -444,7 +442,10 @@ export function useAppState() {
     setProducts(
       INITIAL_PRODUCTS.map((p) => ({
         ...p,
-        stock: 5 + Math.floor(Math.random() * 8),
+        variants: p.variants.map((v) => ({
+          ...v,
+          stock: 5 + Math.floor(Math.random() * 8),
+        })),
       }))
     );
 

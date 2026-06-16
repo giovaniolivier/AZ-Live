@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Product } from '../../../types';
 import { playNotificationSound } from '../../../sound';
 import { Search, Image as ImageIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import { getProductDisplay } from '../utils/productUtils';
 
 interface ProductTableProps {
   products: Product[];
@@ -24,11 +25,13 @@ export default function ProductTable({
   const filteredProducts = products.filter((p) => {
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
+    const display = getProductDisplay(p);
     return (
       p.name.toLowerCase().includes(q) ||
-      p.jpCode.toLowerCase().includes(q) ||
-      p.size.toLowerCase().includes(q) ||
-      p.color.toLowerCase().includes(q)
+      display.jpCode.toLowerCase().includes(q) ||
+      display.size.toLowerCase().includes(q) ||
+      display.color.toLowerCase().includes(q) ||
+      p.variants.some((v) => v.jpCode.toLowerCase().includes(q))
     );
   });
 
@@ -63,20 +66,20 @@ export default function ProductTable({
               <th className="py-3 px-5">Code JP</th>
               <th className="py-3 px-5">Taille / Couleur</th>
               <th className="py-3 px-5 text-center">Stock</th>
-              <th className="py-3 px-5 text-right">Prix Enchère</th>
               <th className="py-3 px-5 text-center">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 font-sans text-xs">
             {filteredProducts.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-400 font-mono">
+                <td colSpan={5} className="py-12 text-center text-slate-400 font-mono">
                   Aucun produit ne correspond à votre recherche.
                 </td>
               </tr>
             ) : (
               displayedProds.map((p) => {
                 const isSelected = selectedProductId === p.id;
+                const display = getProductDisplay(p);
                 return (
                   <tr 
                     key={p.id} 
@@ -103,25 +106,22 @@ export default function ProductTable({
                     </td>
                     <td className="py-3 px-5">
                       <span className="font-mono text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded font-black">
-                        {p.jpCode}
+                        {display.jpCode}
                       </span>
                     </td>
                     <td className="py-3 px-5 text-slate-500 font-mono">
-                      {p.size} {p.color ? `• ${p.color}` : ''}
+                      {display.size} {display.color ? `• ${display.color}` : ''}
                     </td>
                     <td className="py-3 px-5 text-center">
                       <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
-                        p.stock === 0 
+                        display.stock === 0 
                           ? 'bg-rose-100 text-rose-800' 
-                          : p.stock <= 3 
+                          : display.stock <= 3 
                           ? 'bg-amber-100 text-amber-800 animate-pulse' 
                           : 'bg-emerald-100 text-emerald-800'
                       }`}>
-                        {p.stock} restant{p.stock > 1 ? 's' : ''}
+                        {display.stock} restant{display.stock > 1 ? 's' : ''}
                       </span>
-                    </td>
-                    <td className="py-3 px-5 text-right font-black text-indigo-600 font-sans">
-                      {p.price.toLocaleString()} Ar
                     </td>
                     <td className="py-3 px-5 text-center" onClick={(e) => e.stopPropagation()}>
                       <button

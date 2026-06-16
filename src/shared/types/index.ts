@@ -1,21 +1,32 @@
 export interface ProductVariant {
-  id: string; // unique variation id
+  id: string;
   size: string;
   color: string;
   stock: number;
+  prixUnitaire: number;
+  jpCode: string;
+}
+
+export interface ProductImage {
+  id: string;
+  url: string;
+  createdAt?: string;
+}
+
+export interface ProductVendeur {
+  id: number;
+  nom: string;
+  facebookPageName?: string;
 }
 
 export interface Product {
   id: string;
   name: string;
-  jpCode: string; // e.g. "JP1", "JP2"
-  size: string;
-  color: string;
-  price: number;
-  currency: string; // Defaulting to "Ar" (Ariary)
-  stock: number;
   image?: string;
-  variants?: ProductVariant[];
+  images?: ProductImage[];
+  vendeur_id?: number;
+  vendeur?: ProductVendeur;
+  variants: ProductVariant[];
 }
 
 export type OrderStatus = 'JP capturé' | 'confirmé' | 'préparé' | 'en livraison' | 'livré' | 'annulé';
@@ -24,29 +35,29 @@ export type DeliveryStatus = 'au bureau' | 'en préparation' | 'assigné livreur
 
 export interface Order {
   id: string;
-  jpCode: string; // e.g. "JP1"
+  jpCode: string;
   customerName: string;
   customerPhone: string;
-  customerHandle: string; // Facebook Live / TikTok handle e.g. "@mialy_r"
+  customerHandle: string;
   productId: string;
   productName: string;
   price: number;
   currency: string;
-  orderTime: string; // hh:mm:ss
+  orderTime: string;
   status: OrderStatus;
   isPriority: boolean;
   chatStatus: ChatStatus;
   chatMessage: string;
-  remindersCount: number; // Max 3 reminders (automatic follow-ups)
+  remindersCount: number;
   deliveryStatus: DeliveryStatus;
   deliveryAddress: string;
-  prefDeliveryDate: string; // Date préférée de livraison
+  prefDeliveryDate: string;
   sentToDelivery: boolean;
   paymentType: 'À la livraison' | 'Mobile Money';
   isPaid: boolean;
-  mobileMoneyScreenshot?: string; // Captured payment screenshot placeholder
-  commentSnippet?: string; // Exact captured social media comment, e.g. "JP1 rouge XL je prends!"
-  liveSessionId?: string; // Associated live session ID
+  mobileMoneyScreenshot?: string;
+  commentSnippet?: string;
+  liveSessionId?: string;
 }
 
 export interface Collaborator {
@@ -71,9 +82,8 @@ export interface LiveSession {
   status: 'Créé' | 'En cours' | 'Terminé';
   connectedPages?: string[];
   selectedProductIds?: string[];
-  assignedCollaborator?: string; // Name of collaborator
+  assignedCollaborator?: string;
   totalOrders: number;
   revenue: number;
   orders: Order[];
 }
-

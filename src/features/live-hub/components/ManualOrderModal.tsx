@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { PlusCircle, X, Check } from 'lucide-react';
 import { Product, LiveSession, ChatStatus } from '../../../types';
+import { getProductDisplay, formatPrixUnitaire } from '../../products/utils/productUtils';
 
 interface ManualOrderModalProps {
   products: Product[];
@@ -80,11 +81,14 @@ export default function ManualOrderModal({
                           selectedSession.selectedProductIds?.includes(p.id)
                       )
                     : products;
-                return activeProds.map((p) => (
-                  <option key={p.id} value={p.jpCode}>
-                    {p.jpCode} - {p.name} ({p.price.toLocaleString()} Ar)
+                return activeProds.map((p) => {
+                  const display = getProductDisplay(p);
+                  const primaryJp = p.variants[0]?.jpCode || display.jpCode;
+                  return (
+                  <option key={p.id} value={primaryJp}>
+                    {primaryJp} - {p.name} ({formatPrixUnitaire(display.prixUnitaire)})
                   </option>
-                ));
+                )});
               })()}
             </select>
           </div>

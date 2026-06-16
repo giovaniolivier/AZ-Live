@@ -4,81 +4,72 @@ export const INITIAL_PRODUCTS: Product[] = [
   {
     id: 'p1',
     name: 'Robe Fleurie d\'Eté',
-    jpCode: 'JP1',
-    size: 'M, L',
-    color: 'Rouge Corail, Bleu Ciel',
-    price: 45000,
-    currency: 'Ar',
-    stock: 15,
     image: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3',
+    vendeur: { id: 1, nom: 'AZLive Fashion', facebookPageName: 'AZLive Fashion' },
+    images: [
+      { id: 'p1_img1', url: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3' },
+      { id: 'p1_img2', url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3' },
+    ],
     variants: [
-      { id: 'v1_1', size: 'M', color: 'Rouge Corail', stock: 5 },
-      { id: 'v1_2', size: 'M', color: 'Bleu Ciel', stock: 4 },
-      { id: 'v1_3', size: 'L', color: 'Rouge Corail', stock: 4 },
-      { id: 'v1_4', size: 'L', color: 'Bleu Ciel', stock: 2 }
+      { id: 'v1_1', size: 'M', color: 'Rouge Corail', stock: 5, prixUnitaire: 45000, jpCode: 'JP1' },
+      { id: 'v1_2', size: 'M', color: 'Bleu Ciel', stock: 4, prixUnitaire: 45000, jpCode: 'JP1V2' },
+      { id: 'v1_3', size: 'L', color: 'Rouge Corail', stock: 4, prixUnitaire: 45000, jpCode: 'JP1V3' },
+      { id: 'v1_4', size: 'L', color: 'Bleu Ciel', stock: 2, prixUnitaire: 45000, jpCode: 'JP1V4' }
     ]
   },
   {
     id: 'p2',
     name: 'Sac artisanal en Raphia',
-    jpCode: 'JP2',
-    size: 'Unique',
-    color: 'Naturel beige, Café',
-    price: 35000,
-    currency: 'Ar',
-    stock: 8,
     image: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3',
+    vendeur: { id: 1, nom: 'Boutique Chic Madagascar', facebookPageName: 'Boutique Chic Madagascar' },
+    images: [
+      { id: 'p2_img1', url: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3' },
+    ],
     variants: [
-      { id: 'v2_1', size: 'Unique', color: 'Naturel beige', stock: 5 },
-      { id: 'v2_2', size: 'Unique', color: 'Café', stock: 3 }
+      { id: 'v2_1', size: 'Unique', color: 'Naturel beige', stock: 5, prixUnitaire: 35000, jpCode: 'JP2' },
+      { id: 'v2_2', size: 'Unique', color: 'Café', stock: 3, prixUnitaire: 35000, jpCode: 'JP2V2' }
     ]
   },
   {
     id: 'p3',
     name: 'Bracelet d\'Ambre de Madagascar',
-    jpCode: 'JP3',
-    size: 'Ajustable',
-    color: 'Miel Doré, Cognac',
-    price: 60000,
-    currency: 'Ar',
-    stock: 20,
     image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3',
+    vendeur: { id: 1, nom: 'Tana Dressing Hub', facebookPageName: 'Tana Dressing Hub' },
+    images: [
+      { id: 'p3_img1', url: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3' },
+    ],
     variants: [
-      { id: 'v3_1', size: 'Ajustable', color: 'Miel Doré', stock: 12 },
-      { id: 'v3_2', size: 'Ajustable', color: 'Cognac', stock: 8 }
+      { id: 'v3_1', size: 'Ajustable', color: 'Miel Doré', stock: 12, prixUnitaire: 60000, jpCode: 'JP3' },
+      { id: 'v3_2', size: 'Ajustable', color: 'Cognac', stock: 8, prixUnitaire: 60000, jpCode: 'JP3V2' }
     ]
   },
   {
     id: 'p4',
     name: 'Ensemble Lin Léger',
-    jpCode: 'JP4',
-    size: 'L, XL',
-    color: 'Bleu Marine, Blanc Sable',
-    price: 75000,
-    currency: 'Ar',
-    stock: 5,
     image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3',
+    vendeur: { id: 1, nom: 'AZLive Fashion', facebookPageName: 'AZLive Fashion' },
+    images: [
+      { id: 'p4_img1', url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3' },
+    ],
     variants: [
-      { id: 'v4_1', size: 'L', color: 'Bleu Marine', stock: 2 },
-      { id: 'v4_2', size: 'L', color: 'Blanc Sable', stock: 1 },
-      { id: 'v4_3', size: 'XL', color: 'Bleu Marine', stock: 2 }
+      { id: 'v4_1', size: 'L', color: 'Bleu Marine', stock: 2, prixUnitaire: 75000, jpCode: 'JP4' },
+      { id: 'v4_2', size: 'L', color: 'Blanc Sable', stock: 1, prixUnitaire: 75000, jpCode: 'JP4V2' },
+      { id: 'v4_3', size: 'XL', color: 'Bleu Marine', stock: 2, prixUnitaire: 75000, jpCode: 'JP4V3' }
     ]
   },
   {
     id: 'p5',
     name: 'Sandales en Cuir d\'Antsirabe',
-    jpCode: 'JP5',
-    size: '37, 38, 39',
-    color: 'Brun Tan, Noir',
-    price: 40000,
-    currency: 'Ar',
-    stock: 12,
     image: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3',
+    vendeur: { id: 1, nom: 'Boutique Chic Madagascar', facebookPageName: 'Boutique Chic Madagascar' },
+    images: [
+      { id: 'p5_img1', url: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3' },
+    ],
     variants: [
-      { id: 'v5_1', size: '37', color: 'Brun Tan', stock: 3 },
-      { id: 'v5_2', size: '38', color: 'Brun Tan', stock: 5 },
-      { id: 'v5_3', size: '38', color: 'Noir', stock: 2 },
-      { id: 'v5_4', size: '39', color: 'Brun Tan', stock: 2 }
+      { id: 'v5_1', size: '37', color: 'Brun Tan', stock: 3, prixUnitaire: 40000, jpCode: 'JP5' },
+      { id: 'v5_2', size: '38', color: 'Brun Tan', stock: 5, prixUnitaire: 40000, jpCode: 'JP5V2' },
+      { id: 'v5_3', size: '38', color: 'Noir', stock: 2, prixUnitaire: 40000, jpCode: 'JP5V3' },
+      { id: 'v5_4', size: '39', color: 'Brun Tan', stock: 2, prixUnitaire: 40000, jpCode: 'JP5V4' }
     ]
   }
 ];
