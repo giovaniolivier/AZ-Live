@@ -1,16 +1,25 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
-// Hooks
 import { useAppState } from './hooks/useAppState';
+import { useProducts } from './features/products/hooks/useProducts';
+import { fetchAuthMe } from './api/auth.api';
+import {
+  clearSession,
+  getAuthToken,
+  hasRealAuthToken,
+  isAuthenticated as isStoredAuthenticated,
+} from './features/auth/services/authStorage';
 
-// Extracted Modals
 import HowItWorksModal from './components/modals/HowItWorksModal';
 import ConfirmLogoutModal from './components/modals/ConfirmLogoutModal';
 import ConfirmResetModal from './components/modals/ConfirmResetModal';
 
-// Presentation Gateways & Subpages
 import LoginAuthGateway from './components/LoginAuthGateway';
+import FacebookCallbackPage from './components/auth/FacebookCallbackPage';
+import FacebookPagesSelectionPage from './components/auth/FacebookPagesSelectionPage';
+import TikTokCallbackPage from './components/auth/TikTokCallbackPage';
+import TikTokAccountConfirmPage from './components/auth/TikTokAccountConfirmPage';
 import LiveShoppingHub from './features/live-hub';
 import ProductManagement from './features/products';
 import ClientsView from './features/clients';
@@ -18,30 +27,69 @@ import CollaboratorsView from './features/collaborators';
 import DashboardView from './features/dashboard';
 import GlobalSearchView from './features/search';
 
-// Layout components
 import { Sidebar, Header, MobileMenu } from './shared/layouts';
-import { useProducts } from './features/products/hooks/useProducts';
+
+function getAuthRoute(): 'facebook-callback' | 'facebook-pages' | 'tiktok-callback' | 'tiktok-confirm' | null {
+  const path = window.location.pathname.replace(/\/$/, '');
+  if (path === '/auth/facebook/success') return 'facebook-callback';
+  if (path === '/auth/facebook/pages') return 'facebook-pages';
+  if (path === '/auth/tiktok/success') return 'tiktok-callback';
+  if (path === '/auth/tiktok/confirm') return 'tiktok-confirm';
+  return null;
+}
 
 export default function App() {
   const state = useAppState();
   const productState = useProducts();
+  const authRoute = getAuthRoute();
+
+  useEffect(() => {
+    if (!isStoredAuthenticated() || !hasRealAuthToken()) return;
+
+    fetchAuthMe(getAuthToken())
+      .then(() => undefined)
+      .catch(() => {
+        clearSession();
+        state.setIsAuthenticated(false);
+      });
+  }, [state.setIsAuthenticated]);
+
+  if (authRoute === 'facebook-callback') {
+    return <FacebookCallbackPage />;
+  }
+
+  if (authRoute === 'facebook-pages') {
+    return <FacebookPagesSelectionPage onLoginSuccess={state.handleFacebookLoginSuccess} />;
+  }
+
+  if (authRoute === 'tiktok-callback') {
+    return <TikTokCallbackPage />;
+  }
+
+  if (authRoute === 'tiktok-confirm') {
+    return <TikTokAccountConfirmPage onLoginSuccess={state.handleTikTokLoginSuccess} />;
+  }
 
   if (!state.isAuthenticated) {
-    return <LoginAuthGateway onLoginSuccess={state.handleLoginSuccess} />;
+    return (
+      <LoginAuthGateway
+        onLoginSuccess={state.handleLoginSuccess}
+        onFacebookLoginSuccess={state.handleFacebookLoginSuccess}
+        onTikTokLoginSuccess={state.handleTikTokLoginSuccess}
+      />
+    );
   }
 
   const liveHubBadgeCount = state.orders.filter((o) => o.status === 'JP capturé').length;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-indigo-600 selection:text-white flex flex-col lg:flex-row">
-      {/* MOBILE HEADER BAR */}
       <Header
         isMobileMenuOpen={state.isMobileMenuOpen}
         onToggleMobileMenu={() => state.setIsMobileMenuOpen((prev) => !prev)}
         onShowGuide={() => state.setShowHowItWorks(true)}
       />
 
-      {/* MOBILE NAV MENU SLIDE DRAWER */}
       <MobileMenu
         isOpen={state.isMobileMenuOpen}
         onClose={() => state.setIsMobileMenuOpen(false)}
@@ -52,7 +100,6 @@ export default function App() {
         onLogout={state.handleLogout}
       />
 
-      {/* DESKTOP PERMANENT LATERAL SIDEBAR */}
       <Sidebar
         activeTab={state.activeTab}
         setActiveTab={state.setActiveTab}
@@ -61,9 +108,7 @@ export default function App() {
         onLogout={state.handleLogout}
       />
 
-      {/* CORE WORKSPACE PORTAL CONTAINER adjacent to sidebar */}
       <div className="flex-1 flex flex-col min-h-screen">
-        {/* CORE WORKSPACE PORTAL CONTAINER */}
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 flex-1" id="azlive-core-stage">
           <AnimatePresence mode="wait">
             <motion.div
@@ -76,7 +121,7 @@ export default function App() {
               {state.activeTab === 'live_hub' && (
                 <LiveShoppingHub
                   orders={state.orders}
-                  products={state.products}
+                  products={productState.products}
                   collaborators={state.collaborators}
                   liveSessions={state.liveSessions}
                   onAddNewLive={state.handleAddNewLive}
@@ -86,9 +131,9 @@ export default function App() {
                   onDeleteOrder={state.handleDeleteOrder}
                   onSendToDelivery={state.handleSendToDelivery}
                   onAddManualOrder={state.handleAddManualOrder}
-                  onAddProduct={state.handleAddProduct}
-                  onEditProduct={state.handleEditProduct}
-                  onDeleteProduct={state.handleDeleteProduct}
+                  onAddProduct={productState.addProduct}
+                  onEditProduct={productState.editProduct}
+                  onDeleteProduct={productState.deleteProduct}
                   simulationActive={state.simulationOn}
                   setSimulationActive={state.setSimulationOn}
                   onCloseLiveSession={state.handleCloseLiveSession}
@@ -103,7 +148,6 @@ export default function App() {
                   onDeleteProduct={productState.deleteProduct}
                 />
               )}
-  
 
               {state.activeTab === 'clients' && (
                 <ClientsView
@@ -124,19 +168,18 @@ export default function App() {
               {state.activeTab === 'dashboard' && (
                 <DashboardView
                   orders={state.orders}
-                  products={state.products}
+                  products={productState.products}
                   liveSessions={state.liveSessions}
                 />
               )}
 
               {state.activeTab === 'search' && (
-                <GlobalSearchView orders={state.orders} products={state.products} />
+                <GlobalSearchView orders={state.orders} products={productState.products} />
               )}
             </motion.div>
           </AnimatePresence>
         </main>
 
-        {/* FOOTER */}
         <footer className="mt-20 border-t border-slate-100 py-8 text-center text-xs text-slate-400 select-none">
           <p className="font-medium">
             © 2026 AZLive Technologies Madagascar • Structurer et accélérer le live-shopping local
@@ -147,14 +190,12 @@ export default function App() {
         </footer>
       </div>
 
-      {/* HOW IT WORKS / PROTCOLE AZLIVE MODAL */}
       <AnimatePresence>
         {state.showHowItWorks && (
           <HowItWorksModal onClose={() => state.setShowHowItWorks(false)} />
         )}
       </AnimatePresence>
 
-      {/* CUSTOM CONFIRMATION MODALS */}
       <AnimatePresence>
         {state.showLogoutConfirm && (
           <ConfirmLogoutModal
