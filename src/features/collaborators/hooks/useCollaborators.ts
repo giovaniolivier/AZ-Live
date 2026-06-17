@@ -1,0 +1,79 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  createCollaborateur,
+  deleteCollaborateur,
+  fetchCollaborateurs,
+} from '../../../api/collaborateurs.api';
+import { Collaborator } from '../../../types';
+import {
+  buildCollaboratorPayload,
+  mapCollaboratorFromApi,
+} from '../../live-hub/utils/liveMappers';
+
+export function useCollaborators() {
+  const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadCollaborators = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await fetchCollaborateurs();
+      setCollaborators(data.map(mapCollaboratorFromApi));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur chargement collaborateurs');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCollaborators();
+  }, [loadCollaborators]);
+
+  const addCollaborator = useCallback(
+    async (collab: Omit<Collaborator, 'id' | 'stats' | 'isActive'>) => {
+      setError(null);
+      try {
+        const created = await createCollaborateur(buildCollaboratorPayload(collab));
+        const mapped = mapCollaboratorFromApi(created);
+        setCollaborators((prev) => [...prev, mapped]);
+        return mapped;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Erreur création collaborateur';
+        setError(message);
+        throw err;
+      }
+    },
+    [],
+  );
+
+  const toggleCollaboratorStatus = useCallback((id: string) => {
+    setCollaborators((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, isActive: !c.isActive } : c)),
+    );
+  }, []);
+
+  const removeCollaborator = useCallback(async (id: string) => {
+    setError(null);
+    try {
+      await deleteCollaborateur(id);
+      setCollaborators((prev) => prev.filter((c) => c.id !== id));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Erreur suppression collaborateur';
+      setError(message);
+      throw err;
+    }
+  }, []);
+
+  return {
+    collaborators,
+    loading,
+    error,
+    loadCollaborators,
+    addCollaborator,
+    toggleCollaboratorStatus,
+    removeCollaborator,
+  };
+}

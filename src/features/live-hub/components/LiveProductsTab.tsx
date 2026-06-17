@@ -29,7 +29,7 @@ interface LiveProductsTabProps {
   setLiveIsAddingProduct: (val: boolean) => void;
   onAddProduct: (prod: Omit<Product, 'id'>) => void;
   onEditProduct: (id: string, updates: Partial<Product>) => void;
-  onDeleteProduct: (id: string) => void;
+  onRemoveFromDressing: (productId: string) => void | Promise<void>;
   onPrintProductClick: (jpCode: string) => void;
   onPrintAll: () => void;
 }
@@ -58,7 +58,7 @@ export default function LiveProductsTab({
   setLiveIsAddingProduct,
   onAddProduct,
   onEditProduct,
-  onDeleteProduct,
+  onRemoveFromDressing,
   onPrintProductClick,
   onPrintAll,
 }: LiveProductsTabProps) {
@@ -257,13 +257,13 @@ export default function LiveProductsTab({
                           {selectedSession.status === 'En cours' && (
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={async () => {
                                 if (
                                   confirm(
-                                    `Voulez-vous supprimer définitivement l'article ${primaryJp} du dressing ?`
+                                    `Voulez-vous retirer l'article ${primaryJp} du dressing ?`
                                   )
                                 ) {
-                                  onDeleteProduct(p.id);
+                                  await onRemoveFromDressing(p.id);
                                   if (liveEditingProductId === p.id) {
                                     setLiveEditingProductId(null);
                                   }

@@ -5,11 +5,12 @@ import { motion } from 'motion/react';
 import { playNotificationSound } from '../../../sound';
 
 interface CollaboratorFormProps {
-  onSubmit: (collab: Omit<Collaborator, 'id' | 'stats' | 'isActive'>) => void;
+  onSubmit: (collab: Omit<Collaborator, 'id' | 'stats' | 'isActive'>) => void | Promise<void>;
   onClose: () => void;
+  saving?: boolean;
 }
 
-export default function CollaboratorForm({ onSubmit, onClose }: CollaboratorFormProps) {
+export default function CollaboratorForm({ onSubmit, onClose, saving = false }: CollaboratorFormProps) {
   const [newCollab, setNewCollab] = useState({
     name: '',
     role: 'Commercial' as Collaborator['role'],
@@ -159,15 +160,17 @@ export default function CollaboratorForm({ onSubmit, onClose }: CollaboratorForm
             <button
               type="button"
               onClick={() => { onClose(); playNotificationSound('click'); }}
+              disabled={saving}
               className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white font-extrabold rounded-xl text-xs uppercase tracking-wider cursor-pointer border-none"
             >
               Annuler
             </button>
             <button
               type="submit"
-              className="flex-2 py-3 bg-linear-to-r from-emerald-500 to-teal-500 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider shadow-lg hover:scale-[1.01] transition-all cursor-pointer border-none flex items-center justify-center gap-1.5"
+              disabled={saving}
+              className="flex-2 py-3 bg-linear-to-r from-emerald-500 to-teal-500 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider shadow-lg hover:scale-[1.01] transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 disabled:opacity-60"
             >
-              <Sparkles className="h-4 w-4" /> Intégrer l'agent au secrétariat
+              <Sparkles className="h-4 w-4" /> {saving ? 'Enregistrement...' : "Intégrer l'agent au secrétariat"}
             </button>
           </div>
         </form>

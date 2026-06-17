@@ -1,15 +1,15 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
-// Hooks
 import { useAppState } from './hooks/useAppState';
+import { useProducts } from './features/products/hooks/useProducts';
+import { useLives } from './features/live-hub/hooks/useLives';
+import { useCollaborators } from './features/collaborators/hooks/useCollaborators';
 
-// Extracted Modals
 import HowItWorksModal from './components/modals/HowItWorksModal';
 import ConfirmLogoutModal from './components/modals/ConfirmLogoutModal';
 import ConfirmResetModal from './components/modals/ConfirmResetModal';
 
-// Presentation Gateways & Subpages
 import LoginAuthGateway from './components/LoginAuthGateway';
 import LiveShoppingHub from './features/live-hub';
 import ProductManagement from './features/products';
@@ -18,13 +18,13 @@ import CollaboratorsView from './features/collaborators';
 import DashboardView from './features/dashboard';
 import GlobalSearchView from './features/search';
 
-// Layout components
 import { Sidebar, Header, MobileMenu } from './shared/layouts';
-import { useProducts } from './features/products/hooks/useProducts';
 
 export default function App() {
   const state = useAppState();
   const productState = useProducts();
+  const liveState = useLives();
+  const collaboratorState = useCollaborators();
 
   if (!state.isAuthenticated) {
     return <LoginAuthGateway onLoginSuccess={state.handleLoginSuccess} />;
@@ -34,14 +34,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-indigo-600 selection:text-white flex flex-col lg:flex-row">
-      {/* MOBILE HEADER BAR */}
       <Header
         isMobileMenuOpen={state.isMobileMenuOpen}
         onToggleMobileMenu={() => state.setIsMobileMenuOpen((prev) => !prev)}
         onShowGuide={() => state.setShowHowItWorks(true)}
       />
 
-      {/* MOBILE NAV MENU SLIDE DRAWER */}
       <MobileMenu
         isOpen={state.isMobileMenuOpen}
         onClose={() => state.setIsMobileMenuOpen(false)}
@@ -52,7 +50,6 @@ export default function App() {
         onLogout={state.handleLogout}
       />
 
-      {/* DESKTOP PERMANENT LATERAL SIDEBAR */}
       <Sidebar
         activeTab={state.activeTab}
         setActiveTab={state.setActiveTab}
@@ -61,9 +58,7 @@ export default function App() {
         onLogout={state.handleLogout}
       />
 
-      {/* CORE WORKSPACE PORTAL CONTAINER adjacent to sidebar */}
       <div className="flex-1 flex flex-col min-h-screen">
-        {/* CORE WORKSPACE PORTAL CONTAINER */}
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 flex-1" id="azlive-core-stage">
           <AnimatePresence mode="wait">
             <motion.div
@@ -76,22 +71,28 @@ export default function App() {
               {state.activeTab === 'live_hub' && (
                 <LiveShoppingHub
                   orders={state.orders}
-                  products={state.products}
-                  collaborators={state.collaborators}
-                  liveSessions={state.liveSessions}
-                  onAddNewLive={state.handleAddNewLive}
-                  onUpdateLiveSession={state.handleUpdateLiveSession}
-                  onStartLiveSession={state.handleStartLiveSession}
+                  products={productState.products}
+                  productsLoading={productState.loading}
+                  collaborators={collaboratorState.collaborators}
+                  liveSessions={liveState.liveSessions}
+                  facebookPages={liveState.facebookPages}
+                  livesLoading={liveState.loading}
+                  livesError={liveState.error}
+                  livesSaving={liveState.saving}
+                  onCreateLiveSession={liveState.createLiveSession}
+                  onUpdateLiveSession={liveState.updateLiveSession}
+                  onUpdateLiveDressing={liveState.updateLiveDressing}
+                  onStartLiveSession={liveState.startLiveSession}
+                  onCloseLiveSession={liveState.closeLiveSession}
                   onUpdateOrder={state.handleUpdateOrder}
                   onDeleteOrder={state.handleDeleteOrder}
                   onSendToDelivery={state.handleSendToDelivery}
                   onAddManualOrder={state.handleAddManualOrder}
-                  onAddProduct={state.handleAddProduct}
-                  onEditProduct={state.handleEditProduct}
-                  onDeleteProduct={state.handleDeleteProduct}
+                  onAddProduct={productState.addProduct}
+                  onEditProduct={productState.editProduct}
+                  onDeleteProduct={productState.deleteProduct}
                   simulationActive={state.simulationOn}
                   setSimulationActive={state.setSimulationOn}
-                  onCloseLiveSession={state.handleCloseLiveSession}
                 />
               )}
 
@@ -103,7 +104,6 @@ export default function App() {
                   onDeleteProduct={productState.deleteProduct}
                 />
               )}
-  
 
               {state.activeTab === 'clients' && (
                 <ClientsView
@@ -114,29 +114,30 @@ export default function App() {
 
               {state.activeTab === 'collaborators' && (
                 <CollaboratorsView
-                  collaborators={state.collaborators}
-                  onAddCollaborator={state.handleAddCollaborator}
-                  onToggleStatus={state.handleToggleCollabStatus}
-                  onDeleteCollaborator={state.handleDeleteCollaborator}
+                  collaborators={collaboratorState.collaborators}
+                  loading={collaboratorState.loading}
+                  error={collaboratorState.error}
+                  onAddCollaborator={collaboratorState.addCollaborator}
+                  onToggleStatus={collaboratorState.toggleCollaboratorStatus}
+                  onDeleteCollaborator={collaboratorState.removeCollaborator}
                 />
               )}
 
               {state.activeTab === 'dashboard' && (
                 <DashboardView
                   orders={state.orders}
-                  products={state.products}
-                  liveSessions={state.liveSessions}
+                  products={productState.products}
+                  liveSessions={liveState.liveSessions}
                 />
               )}
 
               {state.activeTab === 'search' && (
-                <GlobalSearchView orders={state.orders} products={state.products} />
+                <GlobalSearchView orders={state.orders} products={productState.products} />
               )}
             </motion.div>
           </AnimatePresence>
         </main>
 
-        {/* FOOTER */}
         <footer className="mt-20 border-t border-slate-100 py-8 text-center text-xs text-slate-400 select-none">
           <p className="font-medium">
             © 2026 AZLive Technologies Madagascar • Structurer et accélérer le live-shopping local
@@ -147,14 +148,12 @@ export default function App() {
         </footer>
       </div>
 
-      {/* HOW IT WORKS / PROTCOLE AZLIVE MODAL */}
       <AnimatePresence>
         {state.showHowItWorks && (
           <HowItWorksModal onClose={() => state.setShowHowItWorks(false)} />
         )}
       </AnimatePresence>
 
-      {/* CUSTOM CONFIRMATION MODALS */}
       <AnimatePresence>
         {state.showLogoutConfirm && (
           <ConfirmLogoutModal

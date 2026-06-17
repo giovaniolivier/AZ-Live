@@ -14,11 +14,33 @@ import ManualOrderModal from '../components/ManualOrderModal';
 interface LiveShoppingHubPageProps {
   orders: Order[];
   products: Product[];
+  productsLoading?: boolean;
   collaborators: Collaborator[];
   liveSessions: LiveSession[];
-  onAddNewLive: (newSession: LiveSession) => void;
-  onUpdateLiveSession: (sessionId: string, updates: Partial<LiveSession>) => void;
-  onStartLiveSession: (sessionId: string) => void;
+  facebookPages: string[];
+  livesLoading?: boolean;
+  livesError?: string | null;
+  livesSaving?: boolean;
+  onCreateLiveSession: (params: {
+    title: string;
+    dateLive: string;
+    operateurId?: number | null;
+    pages: string[];
+    productIds?: string[];
+  }) => Promise<LiveSession>;
+  onUpdateLiveSession: (
+    sessionId: string,
+    params: {
+      title?: string;
+      dateLive?: string;
+      operateurId?: number | null;
+      pages?: string[];
+      productIds?: string[];
+    },
+  ) => Promise<LiveSession>;
+  onUpdateLiveDressing: (sessionId: string, productIds: string[]) => Promise<LiveSession>;
+  onStartLiveSession: (sessionId: string) => Promise<LiveSession>;
+  onCloseLiveSession: (sessionId: string) => Promise<LiveSession>;
   onUpdateOrder: (id: string, updates: Partial<Order>) => void;
   onDeleteOrder: (id: string) => void;
   onSendToDelivery: (orderIds: string[]) => void;
@@ -26,23 +48,28 @@ interface LiveShoppingHubPageProps {
     jpCode: string,
     customerName: string,
     chatStatus: ChatStatus,
-    sessionId?: string
+    sessionId?: string,
   ) => void;
-  onAddProduct: (prod: Omit<Product, 'id'>) => void;
-  onEditProduct: (id: string, updates: Partial<Product>) => void;
-  onDeleteProduct: (id: string) => void;
+  onAddProduct: (prod: Omit<Product, 'id'>) => void | Promise<void>;
+  onEditProduct: (id: string, updates: Partial<Product>) => void | Promise<void>;
+  onDeleteProduct: (id: string) => void | Promise<void>;
   simulationActive: boolean;
   setSimulationActive: (active: boolean) => void;
-  onCloseLiveSession: (sessionId: string) => void;
 }
 
 export default function LiveShoppingHubPage({
   orders,
   products,
+  productsLoading = false,
   collaborators,
   liveSessions,
-  onAddNewLive,
+  facebookPages,
+  livesLoading = false,
+  livesError = null,
+  livesSaving = false,
+  onCreateLiveSession,
   onUpdateLiveSession,
+  onUpdateLiveDressing,
   onStartLiveSession,
   onAddManualOrder,
   onAddProduct,
@@ -51,62 +78,59 @@ export default function LiveShoppingHubPage({
   onCloseLiveSession,
 }: LiveShoppingHubPageProps) {
   const hub = useLiveHub();
-  console.log("test");
 
   const selectedSession = liveSessions.find((s) => s.id === hub.selectedSessionId);
   const activeAndCreatedSessions = liveSessions.filter(
-    (s) => s.status === 'En cours' || s.status === 'Créé'
+    (s) => s.status === 'En cours' || s.status === 'Créé',
   );
   const completedSessions = liveSessions.filter((s) => s.status === 'Terminé');
 
-  const handleCreateLive = (e: React.FormEvent) => {
+  const resolvePages = (): string[] => {
+    if (hub.selectedPages.length > 0) return hub.selectedPages;
+    if (facebookPages.length > 0) return [facebookPages[0]];
+    return [];
+  };
+
+  const handleCreateLive = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hub.liveTitle.trim()) {
       alert("S'il vous plaît, spécifiez un titre pour le direct.");
       return;
     }
 
-    const now = new Date();
-    const formattedDate =
-      hub.liveDate ||
-      now.toLocaleDateString('fr-FR', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }) +
-        ' à ' +
-        now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-
-    if (hub.editingSessionId) {
-      onUpdateLiveSession(hub.editingSessionId, {
-        title: hub.liveTitle.trim(),
-        date: formattedDate,
-        connectedPages: hub.selectedPages.length > 0 ? hub.selectedPages : ['AZLive Fashion'],
-        assignedCollaborator:
-          hub.assignedCollabName || collaborators[0]?.name || 'Responsable Ventes',
-        selectedProductIds: hub.selectedProductIds,
-      });
-      hub.setEditingSessionId(null);
-    } else {
-      const newSession: LiveSession = {
-        id: `live-${Date.now()}`,
-        title: hub.liveTitle.trim(),
-        date: formattedDate,
-        status: 'Créé',
-        connectedPages: hub.selectedPages.length > 0 ? hub.selectedPages : ['AZLive Fashion'],
-        selectedProductIds: hub.selectedProductIds.length > 0 ? hub.selectedProductIds : [],
-        assignedCollaborator:
-          hub.assignedCollabName || collaborators[0]?.name || 'Responsable Ventes',
-        totalOrders: 0,
-        revenue: 0,
-        orders: [],
-      };
-      onAddNewLive(newSession);
+    const pages = resolvePages();
+    if (pages.length === 0) {
+      alert('Veuillez sélectionner au moins une page Facebook.');
+      return;
     }
 
-    hub.setShowCreateForm(false);
-    hub.resetCreateForm();
-    playNotificationSound('confirm');
+    const operateurId = hub.assignedCollabId ? Number(hub.assignedCollabId) : null;
+
+    try {
+      if (hub.editingSessionId) {
+        await onUpdateLiveSession(hub.editingSessionId, {
+          title: hub.liveTitle.trim(),
+          dateLive: hub.liveDate,
+          operateurId,
+          pages,
+        });
+        hub.setEditingSessionId(null);
+      } else {
+        await onCreateLiveSession({
+          title: hub.liveTitle.trim(),
+          dateLive: hub.liveDate,
+          operateurId,
+          pages,
+          productIds: hub.selectedProductIds,
+        });
+      }
+
+      hub.setShowCreateForm(false);
+      hub.resetCreateForm();
+      playNotificationSound('confirm');
+    } catch {
+      // error state handled by useLives
+    }
   };
 
   const handleEditSession = (session: LiveSession) => {
@@ -114,7 +138,7 @@ export default function LiveShoppingHubPage({
     hub.setLiveTitle(session.title);
     hub.setLiveDate(convertToInputValue(session.date));
     hub.setSelectedPages(session.connectedPages || []);
-    hub.setAssignedCollabName(session.assignedCollaborator || '');
+    hub.setAssignedCollabId(session.operateurId ? String(session.operateurId) : '');
     hub.setSelectedProductIds(session.selectedProductIds || []);
     hub.setShowCreateForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -130,7 +154,7 @@ export default function LiveShoppingHubPage({
       hub.manualOrderJpCode,
       hub.manualOrderCustomerName.trim(),
       hub.manualOrderChatStatus,
-      hub.selectedSessionId || undefined
+      hub.selectedSessionId || undefined,
     );
     hub.setManualOrderCustomerName('');
     hub.setShowManualOrderModal(false);
@@ -149,14 +173,46 @@ export default function LiveShoppingHubPage({
     playNotificationSound('click');
   };
 
-  const handleCloseSession = () => {
+  const handleCloseSession = async () => {
     if (!hub.selectedSessionId) return;
-    onCloseLiveSession(hub.selectedSessionId);
-    hub.setSelectedSessionId(null);
+    try {
+      await onCloseLiveSession(hub.selectedSessionId);
+      hub.setSelectedSessionId(null);
+    } catch {
+      // error handled upstream
+    }
+  };
+
+  const handleStartLive = async () => {
+    if (!selectedSession) return;
+    try {
+      await onStartLiveSession(selectedSession.id);
+    } catch {
+      // error handled upstream
+    }
+  };
+
+  const handleAddToDressing = async (sessionId: string, productIds: string[]) => {
+    const session = liveSessions.find((s) => s.id === sessionId);
+    if (!session) return;
+    const merged = [...new Set([...(session.selectedProductIds || []), ...productIds])];
+    await onUpdateLiveDressing(sessionId, merged);
+  };
+
+  const handleRemoveFromDressing = async (productId: string) => {
+    if (!selectedSession) return;
+    const newIds = (selectedSession.selectedProductIds || []).filter((id) => id !== productId);
+    await onUpdateLiveDressing(selectedSession.id, newIds);
   };
 
   return (
     <div className="space-y-6" id="live-shopping-hub-root">
+      {livesError && !selectedSession && (
+        <div className="bg-white border border-rose-100 rounded-2xl p-4 text-xs text-rose-600">
+          {livesError}
+        </div>
+      )}
+
       {!selectedSession ? (
         <div className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -187,15 +243,17 @@ export default function LiveShoppingHubPage({
             {hub.showCreateForm && (
               <LiveCreateForm
                 collaborators={collaborators}
+                facebookPages={facebookPages}
                 liveTitle={hub.liveTitle}
                 setLiveTitle={hub.setLiveTitle}
                 liveDate={hub.liveDate}
                 setLiveDate={hub.setLiveDate}
                 selectedPages={hub.selectedPages}
                 setSelectedPages={hub.setSelectedPages}
-                assignedCollabName={hub.assignedCollabName}
-                setAssignedCollabName={hub.setAssignedCollabName}
+                assignedCollabId={hub.assignedCollabId}
+                setAssignedCollabId={hub.setAssignedCollabId}
                 editingSessionId={hub.editingSessionId}
+                saving={livesSaving}
                 onSubmit={handleCreateLive}
                 onCancel={() => {
                   hub.resetCreateForm();
@@ -209,6 +267,8 @@ export default function LiveShoppingHubPage({
             activeAndCreatedSessions={activeAndCreatedSessions}
             completedSessions={completedSessions}
             orders={orders}
+            loading={livesLoading}
+            error={livesError}
             onConsult={(sessId, firstOrdId) => {
               hub.setSelectedSessionId(sessId);
               if (firstOrdId) hub.setSelectedCompletedOrderId(firstOrdId);
@@ -226,7 +286,7 @@ export default function LiveShoppingHubPage({
             hub.setSelectedSessionId(null);
             hub.setSelectedCompletedOrderId(null);
           }}
-          onStartLive={() => onStartLiveSession(selectedSession.id)}
+          onStartLive={handleStartLive}
           onCloseLive={handleCloseSession}
           onPrintTickets={() => {
             hub.setPrintProductFilter(null);
@@ -241,7 +301,9 @@ export default function LiveShoppingHubPage({
           setSelectedStockProductIds={hub.setSelectedStockProductIds}
           stockSearchQuery={hub.stockSearchQuery}
           setStockSearchQuery={hub.setStockSearchQuery}
-          onUpdateLiveSession={onUpdateLiveSession}
+          onAddToDressing={handleAddToDressing}
+          onRemoveFromDressing={handleRemoveFromDressing}
+          dressingSaving={livesSaving}
           ordersPage={hub.ordersPage}
           setOrdersPage={hub.setOrdersPage}
           productsPage={hub.productsPage}
@@ -291,6 +353,10 @@ export default function LiveShoppingHubPage({
             hub.setShowPrintModal(true);
           }}
         />
+      )}
+
+      {productsLoading && selectedSession && (
+        <div className="text-center text-xs text-slate-400">Chargement du catalogue produits...</div>
       )}
 
       <AnimatePresence>

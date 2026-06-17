@@ -12,7 +12,8 @@ interface LiveStockTabProps {
   setSelectedStockProductIds: React.Dispatch<React.SetStateAction<string[]>>;
   stockSearchQuery: string;
   setStockSearchQuery: (val: string) => void;
-  onUpdateLiveSession: (sessionId: string, updates: Partial<LiveSession>) => void;
+  onAddToDressing: (sessionId: string, productIds: string[]) => Promise<void>;
+  dressingSaving?: boolean;
   onTabChange: (tab: 'orders' | 'products' | 'stock') => void;
 }
 
@@ -23,7 +24,8 @@ export default function LiveStockTab({
   setSelectedStockProductIds,
   stockSearchQuery,
   setStockSearchQuery,
-  onUpdateLiveSession,
+  onAddToDressing,
+  dressingSaving = false,
   onTabChange,
 }: LiveStockTabProps) {
   const filteredStock = products.filter((p) => {
@@ -55,15 +57,16 @@ export default function LiveStockTab({
     playNotificationSound('click');
   };
 
-  const handleAddToDressing = () => {
-    const newProductIds = [
-      ...(selectedSession.selectedProductIds || []),
-      ...selectedStockProductIds,
-    ];
-    onUpdateLiveSession(selectedSession.id, { selectedProductIds: newProductIds });
-    playNotificationSound('confirm');
-    setSelectedStockProductIds([]);
-    onTabChange('products'); // Switch back to see dressed products
+  const handleAddToDressing = async () => {
+    if (selectedStockProductIds.length === 0) return;
+    try {
+      await onAddToDressing(selectedSession.id, selectedStockProductIds);
+      playNotificationSound('confirm');
+      setSelectedStockProductIds([]);
+      onTabChange('products');
+    } catch {
+      // error handled upstream
+    }
   };
 
   return (
@@ -219,15 +222,16 @@ export default function LiveStockTab({
         <div className="pt-5 border-t">
           <button
             type="button"
-            disabled={selectedStockProductIds.length === 0}
+            disabled={selectedStockProductIds.length === 0 || dressingSaving}
             onClick={handleAddToDressing}
             className={`w-full py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wide transition-all text-center flex items-center justify-center gap-2 cursor-pointer border-none shadow-md ${
-              selectedStockProductIds.length === 0
+              selectedStockProductIds.length === 0 || dressingSaving
                 ? 'bg-slate-100 text-slate-405 text-slate-400 cursor-not-allowed shadow-none'
                 : 'bg-indigo-650 bg-indigo-600 hover:bg-indigo-705 hover:bg-indigo-700 text-white shadow-indigo-100 hover:-translate-y-0.5'
             }`}
           >
-            <Plus className="h-4 w-4" /> Ajouter au Dressing ({selectedStockProductIds.length})
+            <Plus className="h-4 w-4" />{' '}
+            {dressingSaving ? 'Ajout en cours...' : `Ajouter au Dressing (${selectedStockProductIds.length})`}
           </button>
         </div>
       </div>

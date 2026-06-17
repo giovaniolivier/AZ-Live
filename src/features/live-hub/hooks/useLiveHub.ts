@@ -26,7 +26,7 @@ export function useLiveHub() {
   const [liveDate, setLiveDate] = useState('');
   const [selectedPages, setSelectedPages] = useState<string[]>([]);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
-  const [assignedCollabName, setAssignedCollabName] = useState('');
+  const [assignedCollabId, setAssignedCollabId] = useState('');
 
   // Quick product add inside create form
   const [showQuickAddProd, setShowQuickAddProd] = useState(false);
@@ -59,7 +59,7 @@ export function useLiveHub() {
     setLiveDate('');
     setSelectedPages([]);
     setSelectedProductIds([]);
-    setAssignedCollabName('');
+    setAssignedCollabId('');
     setEditingSessionId(null);
   };
 
@@ -83,7 +83,7 @@ export function useLiveHub() {
     liveDate, setLiveDate,
     selectedPages, setSelectedPages,
     selectedProductIds, setSelectedProductIds,
-    assignedCollabName, setAssignedCollabName,
+    assignedCollabId, setAssignedCollabId,
     showQuickAddProd, setShowQuickAddProd,
     quickProd, setQuickProd,
     selectedCompletedOrderId, setSelectedCompletedOrderId,

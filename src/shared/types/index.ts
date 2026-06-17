@@ -83,6 +83,8 @@ export interface LiveSession {
   connectedPages?: string[];
   selectedProductIds?: string[];
   assignedCollaborator?: string;
+  operateurId?: number | null;
+  vendeurId?: number;
   totalOrders: number;
   revenue: number;
   orders: Order[];
