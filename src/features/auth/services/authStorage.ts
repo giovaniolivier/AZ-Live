@@ -61,6 +61,11 @@ export function getStoredVendeur() {
   return readJson(LOCAL_KEYS.VENDEUR);
 }
 
+export function getStoredVendeurId(): number | null {
+  const vendeur = getStoredVendeur() as { id?: number } | null;
+  return vendeur?.id ?? null;
+}
+
 export function getConnectedPageNames(): string[] {
   const raw = localStorage.getItem(LOCAL_KEYS.CONNECTED_PAGES_LIST);
   if (!raw) return [];

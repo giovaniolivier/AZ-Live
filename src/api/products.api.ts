@@ -1,6 +1,6 @@
 import { Product, ProductVariant } from "../types";
 import { mapImagesToApi, mapVariantToApi } from "../features/products/utils/productUtils";
-import { getAuthToken } from "../features/auth/services/authStorage";
+import { getAuthToken, getStoredVendeurId } from "../features/auth/services/authStorage";
 
 const API_URL = import.meta.env.VITE_URL_BACKEND;
 
@@ -25,7 +25,7 @@ function buildProductPayload(product: Omit<Product, "id"> | Partial<Product>) {
     nom: product.name,
     images,
     photo: product.image,
-    vendeur_id: product.vendeur_id ?? 1,
+    vendeur_id: product.vendeur_id ?? getStoredVendeurId() ?? 1,
     variantes,
   };
 }
