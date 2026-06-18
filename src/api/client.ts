@@ -1,25 +1,8 @@
+import { getAuthToken } from '../features/auth/services/authStorage';
+
 const API_URL = import.meta.env.VITE_URL_BACKEND || '';
-const AUTH_TOKEN_KEY = 'azlive_auth_token';
-const FALLBACK_TOKEN = 'f5ced7b1d05bbce2f5d73870049c9e94638d5c0c';
 
 export const DEFAULT_VENDEUR_ID = Number(import.meta.env.VITE_VENDEUR_ID || 1);
-
-export function getAuthToken(): string {
-  return localStorage.getItem(AUTH_TOKEN_KEY) || FALLBACK_TOKEN;
-}
-
-export function getJsonHeaders(): Record<string, string> {
-  const token = getAuthToken();
-  return {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Token ${token}` } : {}),
-  };
-}
-
-export function getAuthHeaders(): Record<string, string> {
-  const token = getAuthToken();
-  return token ? { Authorization: `Token ${token}` } : {};
-}
 
 export class ApiError extends Error {
   status: number;
@@ -31,6 +14,19 @@ export class ApiError extends Error {
     this.status = status;
     this.payload = payload;
   }
+}
+
+export function getJsonHeaders(token?: string): Record<string, string> {
+  const authToken = token ?? getAuthToken();
+  return {
+    'Content-Type': 'application/json',
+    ...(authToken ? { Authorization: `Token ${authToken}` } : {}),
+  };
+}
+
+export function getAuthHeaders(token?: string): Record<string, string> {
+  const authToken = token ?? getAuthToken();
+  return authToken ? { Authorization: `Token ${authToken}` } : {};
 }
 
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {

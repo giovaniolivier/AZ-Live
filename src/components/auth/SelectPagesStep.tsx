@@ -9,6 +9,9 @@ interface SelectPagesStepProps {
   onTogglePage: (page: string) => void;
   onBack: () => void;
   onConfirm: () => void;
+  singleSelect?: boolean;
+  confirmLabel?: string;
+  confirmDisabled?: boolean;
 }
 
 export default function SelectPagesStep({
@@ -17,7 +20,10 @@ export default function SelectPagesStep({
   selectedPages,
   onTogglePage,
   onBack,
-  onConfirm
+  onConfirm,
+  singleSelect = false,
+  confirmLabel,
+  confirmDisabled = false,
 }: SelectPagesStepProps) {
   return (
     <motion.div
@@ -34,7 +40,12 @@ export default function SelectPagesStep({
       </div>
 
       <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-        {availablePages.map((page) => {
+        {availablePages.length === 0 ? (
+          <p className="text-center text-slate-400 text-xs py-6 font-serif">
+            Aucune page disponible pour ce compte.
+          </p>
+        ) : (
+          availablePages.map((page) => {
           const isChecked = selectedPages.includes(page);
           return (
             <div
@@ -59,14 +70,15 @@ export default function SelectPagesStep({
               </div>
 
               <input 
-                type="checkbox"
+                type={singleSelect ? 'radio' : 'checkbox'}
                 checked={isChecked}
                 onChange={() => {}} // handled by click container
                 className="h-4.5 w-4.5 text-indigo-600 focus:ring-indigo-500 rounded cursor-pointer border-slate-300"
               />
             </div>
           );
-        })}
+        })
+        )}
       </div>
 
       {/* Bottom navigation buttons */}
@@ -79,14 +91,14 @@ export default function SelectPagesStep({
         </button>
         <button
           onClick={onConfirm}
-          disabled={selectedPages.length === 0}
+          disabled={selectedPages.length === 0 || confirmDisabled}
           className={`flex-1 py-2.5 text-white font-bold text-xs rounded-xl text-center shadow-md transition-all ${
-            selectedPages.length === 0
+            selectedPages.length === 0 || confirmDisabled
               ? 'bg-slate-300 shadow-none cursor-not-allowed opacity-55'
               : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-100 cursor-pointer'
           }`}
         >
-          Valider {selectedPages.length} canal/canaux
+          {confirmLabel ?? `Valider ${selectedPages.length} canal/canaux`}
         </button>
       </div>
     </motion.div>

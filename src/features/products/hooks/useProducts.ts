@@ -7,6 +7,7 @@ import {
 } from "../../../api/products.api";
 import { Product } from "../../../types";
 import { mapProductFromApi } from "../utils/productUtils";
+import { getStoredVendeurId } from "../../auth/services/authStorage";
 
 export function useProducts() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -23,7 +24,10 @@ export function useProducts() {
       setError(null);
 
       const response = await fetchProducts();
-      const data = response.results.map(mapProductFromApi);
+      const vendeurId = getStoredVendeurId();
+      const data = (response.results as unknown[])
+        .map(mapProductFromApi)
+        .filter((p) => vendeurId == null || p.vendeur_id === vendeurId);
 
       setProducts(data);
     } catch (e: any) {

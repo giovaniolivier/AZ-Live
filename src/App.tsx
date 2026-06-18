@@ -1,33 +1,86 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { useAppState } from './hooks/useAppState';
 import { useProducts } from './features/products/hooks/useProducts';
 import { useLives } from './features/live-hub/hooks/useLives';
 import { useCollaborators } from './features/collaborators/hooks/useCollaborators';
+import { fetchAuthMe } from './api/auth.api';
+import {
+  clearSession,
+  getAuthToken,
+  hasRealAuthToken,
+  isAuthenticated as isStoredAuthenticated,
+} from './features/auth/services/authStorage';
 
 import HowItWorksModal from './components/modals/HowItWorksModal';
 import ConfirmLogoutModal from './components/modals/ConfirmLogoutModal';
 import ConfirmResetModal from './components/modals/ConfirmResetModal';
 
 import LoginAuthGateway from './components/LoginAuthGateway';
+import FacebookCallbackPage from './components/auth/FacebookCallbackPage';
+import FacebookPagesSelectionPage from './components/auth/FacebookPagesSelectionPage';
+import TikTokCallbackPage from './components/auth/TikTokCallbackPage';
+import TikTokAccountConfirmPage from './components/auth/TikTokAccountConfirmPage';
 import LiveShoppingHub from './features/live-hub';
 import ProductManagement from './features/products';
 import ClientsView from './features/clients';
 import CollaboratorsView from './features/collaborators';
 import DashboardView from './features/dashboard';
 import GlobalSearchView from './features/search';
+import { Sidebar, Header, MobileMenu, PromoAlert } from './shared/layouts';
 
-import { Sidebar, Header, MobileMenu } from './shared/layouts';
+function getAuthRoute(): 'facebook-callback' | 'facebook-pages' | 'tiktok-callback' | 'tiktok-confirm' | null {
+  const path = window.location.pathname.replace(/\/$/, '');
+  if (path === '/auth/facebook/success') return 'facebook-callback';
+  if (path === '/auth/facebook/pages') return 'facebook-pages';
+  if (path === '/auth/tiktok/success') return 'tiktok-callback';
+  if (path === '/auth/tiktok/confirm') return 'tiktok-confirm';
+  return null;
+}
 
 export default function App() {
   const state = useAppState();
   const productState = useProducts();
   const liveState = useLives();
   const collaboratorState = useCollaborators();
+  const authRoute = getAuthRoute();
+
+  useEffect(() => {
+    if (!isStoredAuthenticated() || !hasRealAuthToken()) return;
+
+    fetchAuthMe(getAuthToken())
+      .then(() => undefined)
+      .catch(() => {
+        clearSession();
+        state.setIsAuthenticated(false);
+      });
+  }, [state.setIsAuthenticated]);
+
+  if (authRoute === 'facebook-callback') {
+    return <FacebookCallbackPage />;
+  }
+
+  if (authRoute === 'facebook-pages') {
+    return <FacebookPagesSelectionPage onLoginSuccess={state.handleFacebookLoginSuccess} />;
+  }
+
+  if (authRoute === 'tiktok-callback') {
+    return <TikTokCallbackPage />;
+  }
+
+  if (authRoute === 'tiktok-confirm') {
+    return <TikTokAccountConfirmPage onLoginSuccess={state.handleTikTokLoginSuccess} />;
+  }
 
   if (!state.isAuthenticated) {
-    return <LoginAuthGateway onLoginSuccess={state.handleLoginSuccess} />;
+    return (
+      <LoginAuthGateway
+        onLoginSuccess={state.handleLoginSuccess}
+        onFacebookLoginSuccess={state.handleFacebookLoginSuccess}
+        onTikTokLoginSuccess={state.handleTikTokLoginSuccess}
+      />
+    );
   }
 
   const liveHubBadgeCount = state.orders.filter((o) => o.status === 'JP capturé').length;
@@ -59,6 +112,8 @@ export default function App() {
       />
 
       <div className="flex-1 flex flex-col min-h-screen">
+        <PromoAlert onShowGuide={() => state.setShowHowItWorks(true)} />
+
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 flex-1" id="azlive-core-stage">
           <AnimatePresence mode="wait">
             <motion.div
