@@ -26,8 +26,8 @@ import ClientsView from './features/clients';
 import CollaboratorsView from './features/collaborators';
 import DashboardView from './features/dashboard';
 import GlobalSearchView from './features/search';
+import { Sidebar, Header, MobileMenu, PromoAlert } from './shared/layouts';
 
-import { Sidebar, Header, MobileMenu } from './shared/layouts';
 
 function getAuthRoute(): 'facebook-callback' | 'facebook-pages' | 'tiktok-callback' | 'tiktok-confirm' | null {
   const path = window.location.pathname.replace(/\/$/, '');
@@ -109,6 +109,10 @@ export default function App() {
       />
 
       <div className="flex-1 flex flex-col min-h-screen">
+        {/* GLOBAL PROMO / INFO BANNER (visible sur toutes les pages) */}
+        <PromoAlert onShowGuide={() => state.setShowHowItWorks(true)} />
+
+        {/* CORE WORKSPACE PORTAL CONTAINER */}
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 flex-1" id="azlive-core-stage">
           <AnimatePresence mode="wait">
             <motion.div
