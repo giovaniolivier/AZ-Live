@@ -9,6 +9,7 @@ import {
   buildCollaboratorPayload,
   mapCollaboratorFromApi,
 } from '../../live-hub/utils/liveMappers';
+import { getStoredVendeurId } from '../../auth/services/authStorage';
 
 export function useCollaborators() {
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
@@ -20,7 +21,10 @@ export function useCollaborators() {
       setLoading(true);
       setError(null);
       const data = await fetchCollaborateurs();
-      setCollaborators(data.map(mapCollaboratorFromApi));
+      const vendeurId = getStoredVendeurId();
+      const ownedData =
+        vendeurId == null ? data : data.filter((c) => c.vendeur === vendeurId);
+      setCollaborators(ownedData.map(mapCollaboratorFromApi));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur chargement collaborateurs');
     } finally {
@@ -36,7 +40,9 @@ export function useCollaborators() {
     async (collab: Omit<Collaborator, 'id' | 'stats' | 'isActive'>) => {
       setError(null);
       try {
-        const created = await createCollaborateur(buildCollaboratorPayload(collab));
+        const created = await createCollaborateur(
+          buildCollaboratorPayload(collab, getStoredVendeurId() ?? undefined),
+        );
         const mapped = mapCollaboratorFromApi(created);
         setCollaborators((prev) => [...prev, mapped]);
         return mapped;

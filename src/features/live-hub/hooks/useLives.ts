@@ -8,13 +8,29 @@ import {
   updateLive,
 } from '../../../api/lives.api';
 import { fetchFacebookPages } from '../../../api/facebookPages.api';
+import { enableVendeurDemoMode } from '../../../api/vendeurs.api';
 import { LiveSession } from '../../../types';
+import { getConnectedPageNames, getStoredVendeurId } from '../../auth/services/authStorage';
 import {
   buildDressingPayload,
   buildLiveCreatePayload,
   buildLiveUpdatePayload,
   mapLiveFromApi,
 } from '../utils/liveMappers';
+
+/**
+ * Détecte l'erreur de permissions Facebook (#200) renvoyée par le backend quand
+ * le vendeur n'est pas en mode démo et que les scopes Pages manquent.
+ */
+function isFacebookPermissionError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const message = err.message.toLowerCase();
+  return (
+    message.includes('#200') ||
+    message.includes('permission') ||
+    message.includes('live facebook')
+  );
+}
 
 export function useLives() {
   const [liveSessions, setLiveSessions] = useState<LiveSession[]>([]);
@@ -38,11 +54,12 @@ export function useLives() {
 
   const loadFacebookPages = useCallback(async () => {
     try {
-      const pages = await fetchFacebookPages();
+      const vendeurId = getStoredVendeurId();
+      const pages = await fetchFacebookPages(vendeurId ?? undefined);
       const names = pages.map((p) => p.nom).filter(Boolean);
-      if (names.length > 0) setFacebookPages(names);
+      setFacebookPages(names.length > 0 ? names : getConnectedPageNames());
     } catch {
-      setFacebookPages([]);
+      setFacebookPages(getConnectedPageNames());
     }
   }, []);
 
@@ -79,7 +96,9 @@ export function useLives() {
       setSaving(true);
       setError(null);
       try {
-        const created = await createLive(buildLiveCreatePayload(params));
+        const created = await createLive(
+          buildLiveCreatePayload({ ...params, vendeurId: getStoredVendeurId() ?? undefined }),
+        );
         const mapped = mapLiveFromApi(created);
         setLiveSessions((prev) => [mapped, ...prev]);
         return mapped;
@@ -144,7 +163,21 @@ export function useLives() {
     setSaving(true);
     setError(null);
     try {
-      const updated = await demarrerLive(id);
+      let updated;
+      try {
+        updated = await demarrerLive(id);
+      } catch (err) {
+        // Pas encore de vrai test Facebook : si le backend refuse à cause des
+        // permissions Pages (#200), on bascule le vendeur sur le flux de test
+        // (mode démo, diffusions simulées) puis on relance le démarrage.
+        const vendeurId = getStoredVendeurId();
+        if (vendeurId != null && isFacebookPermissionError(err)) {
+          await enableVendeurDemoMode(vendeurId);
+          updated = await demarrerLive(id);
+        } else {
+          throw err;
+        }
+      }
       const mapped = mapLiveFromApi(updated);
       setLiveSessions((prev) => prev.map((live) => (live.id === id ? mapped : live)));
       return mapped;

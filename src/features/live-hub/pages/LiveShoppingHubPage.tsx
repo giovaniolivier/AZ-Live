@@ -4,6 +4,8 @@ import { PlusCircle } from 'lucide-react';
 import { LiveSession, Order, Product, Collaborator, ChatStatus } from '../../../types';
 import { playNotificationSound } from '../../../sound';
 import { useLiveHub } from '../hooks/useLiveHub';
+import { useOwnedLiveSessions } from '../hooks/useOwnedLiveSessions';
+import { useLiveOrders } from '../hooks/useLiveOrders';
 import { convertToInputValue } from '../utils/dateUtils';
 import LiveSessionList from '../components/LiveSessionList';
 import LiveCreateForm from '../components/LiveCreateForm';
@@ -79,11 +81,18 @@ export default function LiveShoppingHubPage({
 }: LiveShoppingHubPageProps) {
   const hub = useLiveHub();
 
-  const selectedSession = liveSessions.find((s) => s.id === hub.selectedSessionId);
-  const activeAndCreatedSessions = liveSessions.filter(
+  const ownedLiveSessions = useOwnedLiveSessions(liveSessions);
+
+  const selectedSession = ownedLiveSessions.find((s) => s.id === hub.selectedSessionId);
+  const activeAndCreatedSessions = ownedLiveSessions.filter(
     (s) => s.status === 'En cours' || s.status === 'Créé',
   );
-  const completedSessions = liveSessions.filter((s) => s.status === 'Terminé');
+  const completedSessions = ownedLiveSessions.filter((s) => s.status === 'Terminé');
+
+  // Capture JP automatique : commandes réelles du live en cours (polling backend).
+  // Si indisponible (mode démo / live non lancé), on garde la file existante.
+  const liveOrders = useLiveOrders(selectedSession);
+  const detailOrders = liveOrders.enabled ? liveOrders.orders : orders;
 
   const resolvePages = (): string[] => {
     if (hub.selectedPages.length > 0) return hub.selectedPages;
@@ -178,8 +187,9 @@ export default function LiveShoppingHubPage({
     try {
       await onCloseLiveSession(hub.selectedSessionId);
       hub.setSelectedSessionId(null);
-    } catch {
-      // error handled upstream
+      playNotificationSound('delivery');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Erreur lors de la clôture du live.');
     }
   };
 
@@ -187,13 +197,14 @@ export default function LiveShoppingHubPage({
     if (!selectedSession) return;
     try {
       await onStartLiveSession(selectedSession.id);
-    } catch {
-      // error handled upstream
+      playNotificationSound('confirm');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Erreur lors du démarrage du live.');
     }
   };
 
   const handleAddToDressing = async (sessionId: string, productIds: string[]) => {
-    const session = liveSessions.find((s) => s.id === sessionId);
+    const session = ownedLiveSessions.find((s) => s.id === sessionId);
     if (!session) return;
     const merged = [...new Set([...(session.selectedProductIds || []), ...productIds])];
     await onUpdateLiveDressing(sessionId, merged);
@@ -280,7 +291,7 @@ export default function LiveShoppingHubPage({
       ) : (
         <LiveSessionDetail
           selectedSession={selectedSession}
-          orders={orders}
+          orders={detailOrders}
           products={products}
           onBack={() => {
             hub.setSelectedSessionId(null);
@@ -363,7 +374,7 @@ export default function LiveShoppingHubPage({
         {hub.showPrintModal && selectedSession && (
           <PrintTicketsModal
             selectedSession={selectedSession}
-            orders={orders}
+            orders={detailOrders}
             printProductFilter={hub.printProductFilter}
             printOrderFilter={hub.printOrderFilter}
             onClose={() => {
