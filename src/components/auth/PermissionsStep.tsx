@@ -7,9 +7,17 @@ interface PermissionsStepProps {
   selectedPlatform: 'Facebook' | 'TikTok';
   onBack: () => void;
   onAccept: () => void;
+  isSubmitting?: boolean;
+  errorMessage?: string | null;
 }
 
-export default function PermissionsStep({ selectedPlatform, onBack, onAccept }: PermissionsStepProps) {
+export default function PermissionsStep({
+  selectedPlatform,
+  onBack,
+  onAccept,
+  isSubmitting = false,
+  errorMessage = null,
+}: PermissionsStepProps) {
   return (
     <motion.div
       initial={{ opacity: 0, x: 20 }}
@@ -73,6 +81,10 @@ export default function PermissionsStep({ selectedPlatform, onBack, onAccept }: 
         </div>
       </div>
 
+      {errorMessage && (
+        <p className="text-xs text-rose-600 font-bold text-center">{errorMessage}</p>
+      )}
+
       {/* Bottom button controls */}
       <div className="flex items-center gap-2 pt-3 border-t">
         <button
@@ -83,9 +95,10 @@ export default function PermissionsStep({ selectedPlatform, onBack, onAccept }: 
         </button>
         <button
           onClick={onAccept}
-          className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer text-center"
+          disabled={isSubmitting}
+          className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer text-center disabled:opacity-60"
         >
-          Accepter et continuer
+          {isSubmitting ? 'Redirection vers Facebook...' : 'Accepter et continuer'}
         </button>
       </div>
     </motion.div>

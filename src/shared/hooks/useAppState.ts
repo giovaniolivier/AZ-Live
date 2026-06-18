@@ -10,6 +10,15 @@ import {
 } from '../constants/data';
 import { playNotificationSound } from '../services/sound';
 import {
+  clearSession,
+  getConnectedPageNames,
+  isAuthenticated as isStoredAuthenticated,
+  saveDemoSession,
+} from '../../features/auth/services/authStorage';
+import { FacebookAuthSession } from '../../features/auth/types/facebookAuth.types';
+import { TikTokAuthSession } from '../../features/auth/types/tiktokAuth.types';
+import { formatTikTokAccountLabel } from '../../features/auth/services/tiktokAuth.service';
+import {
   findProductByJpCode,
   findVariantByJpCode,
   getProductDisplay,
@@ -39,14 +48,13 @@ export function useAppState() {
     }
   };
   const activeTab = activeTabState;
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('azlive_authenticated') === 'true';
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => isStoredAuthenticated());
+  const [connectedPagesList, setConnectedPagesList] = useState<string[]>(() => {
+    const stored = getConnectedPageNames();
+    return stored.length > 0
+      ? stored
+      : ['AZLive Fashion', 'Boutique Chic Madagascar', 'Tana Dressing Hub'];
   });
-  const [connectedPagesList, setConnectedPagesList] = useState<string[]>([
-    'AZLive Fashion',
-    'Boutique Chic Madagascar',
-    'Tana Dressing Hub',
-  ]);
 
   // DB persistent states
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
@@ -452,11 +460,23 @@ export function useAppState() {
     playNotificationSound('delivery');
   };
 
-  const handleLoginSuccess = (pages: string[]) => {
-    localStorage.setItem('azlive_authenticated', 'true');
+  const handleLoginSuccess = (pages: string[], platform: 'Facebook' | 'TikTok' = 'Facebook') => {
+    saveDemoSession(pages, platform);
     setConnectedPagesList(pages);
     setIsAuthenticated(true);
     setActiveTab('live_hub');
+  };
+
+  const handleFacebookLoginSuccess = (session: FacebookAuthSession) => {
+    setConnectedPagesList([session.selectedPage.nom]);
+    setIsAuthenticated(true);
+    setActiveTab('dashboard');
+  };
+
+  const handleTikTokLoginSuccess = (session: TikTokAuthSession) => {
+    setConnectedPagesList([formatTikTokAccountLabel(session.profile)]);
+    setIsAuthenticated(true);
+    setActiveTab('dashboard');
   };
 
   const handleLogout = () => {
@@ -465,7 +485,7 @@ export function useAppState() {
   };
 
   const handleConfirmLogout = () => {
-    localStorage.removeItem('azlive_authenticated');
+    clearSession();
     setIsAuthenticated(false);
     setShowLogoutConfirm(false);
     playNotificationSound('delivery');
@@ -510,6 +530,8 @@ export function useAppState() {
     handleStartLiveSession,
     handleCloseLiveSession,
     handleLoginSuccess,
+    handleFacebookLoginSuccess,
+    handleTikTokLoginSuccess,
     handleLogout,
     handleConfirmLogout,
   };
