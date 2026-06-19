@@ -182,11 +182,7 @@ export default function App() {
               )}
 
               {state.activeTab === 'dashboard' && (
-                <DashboardView
-                  orders={state.orders}
-                  products={productState.products}
-                  liveSessions={liveState.liveSessions}
-                />
+                <DashboardView products={productState.products} />
               )}
 
               {state.activeTab === 'search' && (
