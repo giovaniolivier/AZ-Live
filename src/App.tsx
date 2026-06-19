@@ -128,6 +128,7 @@ export default function App() {
                   products={productState.products}
                   collaborators={state.collaborators}
                   liveSessions={state.liveSessions}
+                  connectedPages={state.connectedPagesList}
                   onAddNewLive={state.handleAddNewLive}
                   onUpdateLiveSession={state.handleUpdateLiveSession}
                   onStartLiveSession={state.handleStartLiveSession}

@@ -68,7 +68,10 @@ export interface FacebookAuthSession {
   user: AzLiveUser;
   vendeur: AzLiveVendeur;
   platform: 'Facebook';
+  /** Page principale (rétro-compat : `facebook_page_id`/`name` du vendeur). */
   selectedPage: FacebookPageOption;
+  /** Toutes les pages cochées par l'utilisateur lors de l'authentification. */
+  selectedPages: FacebookPageOption[];
   oauthScopes: string[];
   facebookConnected: boolean;
   created: boolean;

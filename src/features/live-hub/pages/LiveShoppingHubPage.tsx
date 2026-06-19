@@ -16,6 +16,7 @@ interface LiveShoppingHubPageProps {
   products: Product[];
   collaborators: Collaborator[];
   liveSessions: LiveSession[];
+  connectedPages: string[];
   onAddNewLive: (newSession: LiveSession) => void;
   onUpdateLiveSession: (sessionId: string, updates: Partial<LiveSession>) => void;
   onStartLiveSession: (sessionId: string) => void;
@@ -41,6 +42,7 @@ export default function LiveShoppingHubPage({
   products,
   collaborators,
   liveSessions,
+  connectedPages,
   onAddNewLive,
   onUpdateLiveSession,
   onStartLiveSession,
@@ -187,6 +189,7 @@ export default function LiveShoppingHubPage({
             {hub.showCreateForm && (
               <LiveCreateForm
                 collaborators={collaborators}
+                facebookPages={connectedPages}
                 liveTitle={hub.liveTitle}
                 setLiveTitle={hub.setLiveTitle}
                 liveDate={hub.liveDate}

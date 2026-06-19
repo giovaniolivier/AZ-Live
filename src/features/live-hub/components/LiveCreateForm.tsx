@@ -5,6 +5,7 @@ import { playNotificationSound } from '../../../sound';
 
 interface LiveCreateFormProps {
   collaborators: Collaborator[];
+  facebookPages: string[];
   liveTitle: string;
   setLiveTitle: (val: string) => void;
   liveDate: string;
@@ -20,6 +21,7 @@ interface LiveCreateFormProps {
 
 export default function LiveCreateForm({
   collaborators,
+  facebookPages,
   liveTitle,
   setLiveTitle,
   liveDate,
@@ -32,13 +34,6 @@ export default function LiveCreateForm({
   onSubmit,
   onCancel,
 }: LiveCreateFormProps) {
-  const facebookPages = [
-    'Boutique Chic Madagascar',
-    'AZLive Fashion',
-    'Tana Dressing Mada',
-    'L\'armoire des Princesses',
-  ];
-
   const handleTogglePageSelection = (page: string) => {
     if (selectedPages.includes(page)) {
       setSelectedPages(selectedPages.filter((p) => p !== page));
@@ -115,6 +110,11 @@ export default function LiveCreateForm({
               Relier à vos pages Facebook
             </label>
             <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-700 font-medium">
+              {facebookPages.length === 0 && (
+                <p className="col-span-2 text-[11px] text-slate-400 font-medium py-2">
+                  Aucune page Facebook sélectionnée lors de l'authentification.
+                </p>
+              )}
               {facebookPages.map((page) => {
                 const isSelected = selectedPages.includes(page);
                 return (

@@ -468,7 +468,10 @@ export function useAppState() {
   };
 
   const handleFacebookLoginSuccess = (session: FacebookAuthSession) => {
-    setConnectedPagesList([session.selectedPage.nom]);
+    const pageNames = session.selectedPages?.length
+      ? session.selectedPages.map((page) => page.nom)
+      : [session.selectedPage.nom];
+    setConnectedPagesList(pageNames);
     setIsAuthenticated(true);
     setActiveTab('dashboard');
   };

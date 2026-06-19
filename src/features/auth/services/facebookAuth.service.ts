@@ -38,18 +38,22 @@ export function buildPendingFacebookAuth(params: {
 
 export function buildFacebookSession(
   pending: PendingFacebookAuth,
-  selectedPage: FacebookPageOption,
+  selectedPages: FacebookPageOption[],
 ): FacebookAuthSession {
+  // La première page cochée sert de page principale (identité vendeur),
+  // tout en conservant l'ensemble des pages sélectionnées.
+  const primaryPage = selectedPages[0];
   return {
     token: pending.token,
     user: pending.user,
     vendeur: {
       ...pending.vendeur,
-      facebook_page_id: selectedPage.pageId,
-      facebook_page_name: selectedPage.nom,
+      facebook_page_id: primaryPage.pageId,
+      facebook_page_name: primaryPage.nom,
     },
     platform: 'Facebook',
-    selectedPage,
+    selectedPage: primaryPage,
+    selectedPages,
     oauthScopes: pending.oauthScopes,
     facebookConnected: pending.facebookConnected,
     created: pending.created,
