@@ -1,44 +1,41 @@
 import React from 'react';
-import { Collaborator, LiveSession } from '../../../types';
+import { Collaborator } from '../../../types';
 import { X, Check, Sparkles } from 'lucide-react';
 import { playNotificationSound } from '../../../sound';
 
 interface LiveCreateFormProps {
   collaborators: Collaborator[];
+  facebookPages: string[];
   liveTitle: string;
   setLiveTitle: (val: string) => void;
   liveDate: string;
   setLiveDate: (val: string) => void;
   selectedPages: string[];
   setSelectedPages: (pages: string[]) => void;
-  assignedCollabName: string;
-  setAssignedCollabName: (val: string) => void;
+  assignedCollabId: string;
+  setAssignedCollabId: (val: string) => void;
   editingSessionId: string | null;
+  saving?: boolean;
   onSubmit: (e: React.FormEvent) => void;
   onCancel: () => void;
 }
 
 export default function LiveCreateForm({
   collaborators,
+  facebookPages,
   liveTitle,
   setLiveTitle,
   liveDate,
   setLiveDate,
   selectedPages,
   setSelectedPages,
-  assignedCollabName,
-  setAssignedCollabName,
+  assignedCollabId,
+  setAssignedCollabId,
   editingSessionId,
+  saving = false,
   onSubmit,
   onCancel,
 }: LiveCreateFormProps) {
-  const facebookPages = [
-    'Boutique Chic Madagascar',
-    'AZLive Fashion',
-    'Tana Dressing Mada',
-    'L\'armoire des Princesses',
-  ];
-
   const handleTogglePageSelection = (page: string) => {
     if (selectedPages.includes(page)) {
       setSelectedPages(selectedPages.filter((p) => p !== page));
@@ -96,13 +93,13 @@ export default function LiveCreateForm({
                 Commercial Principal Assigné
               </label>
               <select
-                value={assignedCollabName}
-                onChange={(e) => setAssignedCollabName(e.target.value)}
+                value={assignedCollabId}
+                onChange={(e) => setAssignedCollabId(e.target.value)}
                 className="w-full px-2 py-2.5 border border-slate-200 rounded-xl bg-white font-bold text-xs"
               >
                 <option value="">Sélectionner un collaborateur...</option>
                 {collaborators.map((c) => (
-                  <option key={c.id} value={c.name}>
+                  <option key={c.id} value={c.id}>
                     {c.name} ({c.role})
                   </option>
                 ))}
@@ -114,33 +111,39 @@ export default function LiveCreateForm({
             <label className="text-slate-400 block mb-1.5 font-mono uppercase text-[9px] font-bold">
               Relier à vos pages Facebook
             </label>
-            <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-700 font-medium">
-              {facebookPages.map((page) => {
-                const isSelected = selectedPages.includes(page);
-                return (
-                  <div
-                    key={page}
-                    onClick={() => handleTogglePageSelection(page)}
-                    className={`flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-indigo-50/50 border-indigo-400 text-indigo-900 font-bold'
-                        : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
+            {facebookPages.length === 0 ? (
+              <p className="text-[11px] text-slate-400 font-serif">
+                Aucune page Facebook connectée. Connectez vos pages via les paramètres vendeur.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-700 font-medium">
+                {facebookPages.map((page) => {
+                  const isSelected = selectedPages.includes(page);
+                  return (
                     <div
-                      className={`h-4 w-4 rounded border flex items-center justify-center ${
+                      key={page}
+                      onClick={() => handleTogglePageSelection(page)}
+                      className={`flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-indigo-600 border-indigo-600 text-white'
-                          : 'bg-white border-slate-300'
+                          ? 'bg-indigo-50/50 border-indigo-400 text-indigo-900 font-bold'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
-                      {isSelected && <Check className="h-3 w-3" />}
+                      <div
+                        className={`h-4 w-4 rounded border flex items-center justify-center ${
+                          isSelected
+                            ? 'bg-indigo-600 border-indigo-600 text-white'
+                            : 'bg-white border-slate-300'
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3 w-3" />}
+                      </div>
+                      <span className="truncate">{page}</span>
                     </div>
-                    <span className="truncate">{page}</span>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
@@ -148,15 +151,21 @@ export default function LiveCreateForm({
           <button
             type="button"
             onClick={onCancel}
+            disabled={saving}
             className="px-4 py-2 hover:bg-slate-50 border rounded-xl"
           >
             Annuler
           </button>
           <button
             type="submit"
-            className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl transition-all"
+            disabled={saving}
+            className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl transition-all disabled:opacity-60"
           >
-            {editingSessionId ? 'Enregistrer les modifications 💾' : 'Enregistrer & Créer le Live 📅'}
+            {saving
+              ? 'Enregistrement...'
+              : editingSessionId
+                ? 'Enregistrer les modifications 💾'
+                : 'Enregistrer & Créer le Live 📅'}
           </button>
         </div>
       </form>

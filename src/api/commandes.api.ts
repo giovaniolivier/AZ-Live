@@ -1,0 +1,64 @@
+import { apiRequest, getJsonHeaders } from './client';
+
+export interface CommandeVarianteApi {
+  id: number;
+  taille: string;
+  couleur: string;
+  prix_unitaire: string;
+  stock: number;
+  code_jp: string;
+}
+
+export interface CommandeProduitApi {
+  id: number;
+  nom: string;
+  photo?: string | null;
+  variantes?: CommandeVarianteApi[];
+}
+
+export interface CommandeClientApi {
+  id: number;
+  nom: string;
+  telephone: string;
+  adresse: string;
+  date_livraison_preferee?: string | null;
+  social_handle?: string | null;
+  facebook_id?: string | null;
+  tiktok_id?: string | null;
+}
+
+export interface CommandePaiementApi {
+  id: number;
+  methode: string;
+  statut: string;
+  capture_mobile_money?: string | null;
+}
+
+export interface CommandeLivraisonApi {
+  id: number;
+  statut: string;
+}
+
+export interface CommandeApiResponse {
+  id: number;
+  client: CommandeClientApi;
+  produit: CommandeProduitApi;
+  variante: CommandeVarianteApi | null;
+  ordre_jp: number;
+  statut: string;
+  date_creation: string;
+  paiement: CommandePaiementApi | null;
+  livraison: CommandeLivraisonApi | null;
+}
+
+/**
+ * Récupère les commandes (JP capturés) rattachées à un live donné.
+ * Le filtre `live_id` est géré côté backend par `CommandeListCreateView`.
+ */
+export async function fetchCommandesByLive(liveId: string | number): Promise<CommandeApiResponse[]> {
+  const response = await apiRequest<CommandeApiResponse[] | { results: CommandeApiResponse[] }>(
+    `commandes/?live_id=${liveId}`,
+    { method: 'GET', headers: getJsonHeaders() },
+  );
+  return Array.isArray(response) ? response : response.results ?? [];
+}

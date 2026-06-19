@@ -2,6 +2,8 @@ import { getAuthToken } from '../features/auth/services/authStorage';
 
 const API_URL = import.meta.env.VITE_URL_BACKEND || '';
 
+export const DEFAULT_VENDEUR_ID = Number(import.meta.env.VITE_VENDEUR_ID || 1);
+
 export class ApiError extends Error {
   status: number;
   payload: unknown;
@@ -50,4 +52,19 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   return response.json() as Promise<T>;
+}
+
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export async function fetchPaginated<T>(path: string): Promise<T[]> {
+  const response = await apiRequest<PaginatedResponse<T> | T[]>(path, {
+    method: 'GET',
+    headers: getJsonHeaders(),
+  });
+  return Array.isArray(response) ? response : response.results ?? [];
 }

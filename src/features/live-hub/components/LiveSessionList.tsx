@@ -7,6 +7,8 @@ interface LiveSessionListProps {
   activeAndCreatedSessions: LiveSession[];
   completedSessions: LiveSession[];
   orders: Order[];
+  loading?: boolean;
+  error?: string | null;
   onConsult: (sessionId: string, firstOrderId?: string) => void;
   onEdit: (session: LiveSession) => void;
   onCreateClick: () => void;
@@ -16,10 +18,28 @@ export default function LiveSessionList({
   activeAndCreatedSessions,
   completedSessions,
   orders,
+  loading = false,
+  error = null,
   onConsult,
   onEdit,
   onCreateClick,
 }: LiveSessionListProps) {
+  if (loading) {
+    return (
+      <div className="bg-white border rounded-3xl p-8 text-center text-slate-400 border-dashed text-xs">
+        Chargement des lives en cours...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white border border-rose-100 rounded-3xl p-8 text-center text-rose-600 text-xs">
+        {error}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-10">
       {/* DIRECTS EN COURS */}

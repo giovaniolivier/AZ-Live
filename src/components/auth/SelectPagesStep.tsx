@@ -65,7 +65,6 @@ export default function SelectPagesStep({
                 </div>
                 <div>
                   <span className="text-xs font-bold text-slate-800 block">{page}</span>
-                  <span className="text-[10px] font-mono text-slate-400">Canal {selectedPlatform} • Prêt !</span>
                 </div>
               </div>
 

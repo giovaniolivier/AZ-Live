@@ -1,9 +1,43 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ChatStatus } from '../../../types';
+
+/** Clé de query-string utilisée pour conserver le live consulté après un refresh. */
+const LIVE_URL_PARAM = 'live';
+
+function readLiveIdFromUrl(): string | null {
+  try {
+    return new URLSearchParams(window.location.search).get(LIVE_URL_PARAM);
+  } catch {
+    return null;
+  }
+}
+
+function writeLiveIdToUrl(id: string | null): void {
+  try {
+    const url = new URL(window.location.href);
+    if (id) {
+      url.searchParams.set(LIVE_URL_PARAM, id);
+    } else {
+      url.searchParams.delete(LIVE_URL_PARAM);
+    }
+    window.history.replaceState(window.history.state, '', url.toString());
+  } catch {
+    // Environnement sans History API : on ignore, l'état React reste la source de vérité.
+  }
+}
 
 export function useLiveHub() {
   // Session routing states
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  // Initialisé depuis l'URL pour rester sur le Live consulté après actualisation du navigateur.
+  const [selectedSessionId, setSelectedSessionIdState] = useState<string | null>(() =>
+    readLiveIdFromUrl(),
+  );
+
+  // Toute sélection de Live est répercutée dans l'URL (et inversement au refresh).
+  const setSelectedSessionId = useCallback((id: string | null) => {
+    setSelectedSessionIdState(id);
+    writeLiveIdToUrl(id);
+  }, []);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [sessionOrdersSearch, setSessionOrdersSearch] = useState('');
   const [liveSubTab, setLiveSubTab] = useState<'orders' | 'products' | 'stock'>('stock');
@@ -26,7 +60,7 @@ export function useLiveHub() {
   const [liveDate, setLiveDate] = useState('');
   const [selectedPages, setSelectedPages] = useState<string[]>([]);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
-  const [assignedCollabName, setAssignedCollabName] = useState('');
+  const [assignedCollabId, setAssignedCollabId] = useState('');
 
   // Quick product add inside create form
   const [showQuickAddProd, setShowQuickAddProd] = useState(false);
@@ -59,7 +93,7 @@ export function useLiveHub() {
     setLiveDate('');
     setSelectedPages([]);
     setSelectedProductIds([]);
-    setAssignedCollabName('');
+    setAssignedCollabId('');
     setEditingSessionId(null);
   };
 
@@ -83,7 +117,7 @@ export function useLiveHub() {
     liveDate, setLiveDate,
     selectedPages, setSelectedPages,
     selectedProductIds, setSelectedProductIds,
-    assignedCollabName, setAssignedCollabName,
+    assignedCollabId, setAssignedCollabId,
     showQuickAddProd, setShowQuickAddProd,
     quickProd, setQuickProd,
     selectedCompletedOrderId, setSelectedCompletedOrderId,
