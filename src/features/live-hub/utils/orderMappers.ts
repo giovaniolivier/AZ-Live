@@ -73,6 +73,7 @@ export function mapOrderFromApi(api: CommandeApiResponse): Order {
     paymentType: isMobileMoney ? 'Mobile Money' : 'À la livraison',
     isPaid: api.paiement?.statut === 'paye',
     mobileMoneyScreenshot: api.paiement?.capture_mobile_money || undefined,
-    liveSessionId: undefined,
+    liveSessionId: api.live ? String(api.live.id) : undefined,
+    liveTitle: api.live?.titre || undefined,
   };
 }
