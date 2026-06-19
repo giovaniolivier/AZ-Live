@@ -14,6 +14,7 @@ export interface CommandeProduitApi {
   nom: string;
   photo?: string | null;
   variantes?: CommandeVarianteApi[];
+  vendeur?: { id: number } | null;
 }
 
 export interface CommandeClientApi {
@@ -78,6 +79,18 @@ export async function fetchCommandesByVendeur(
 ): Promise<CommandeApiResponse[]> {
   const response = await apiRequest<CommandeApiResponse[] | { results: CommandeApiResponse[] }>(
     `commandes/?vendeur_id=${vendeurId}`,
+    { method: 'GET', headers: getJsonHeaders() },
+  );
+  return Array.isArray(response) ? response : response.results ?? [];
+}
+
+/**
+ * Recherche globale de commandes (client, téléphone, produit, variante, code JP,
+ * statut, n° de commande). Géré côté backend par `CommandeSearchAPIView`.
+ */
+export async function searchCommandes(query: string): Promise<CommandeApiResponse[]> {
+  const response = await apiRequest<CommandeApiResponse[] | { results: CommandeApiResponse[] }>(
+    `commandes/search/?q=${encodeURIComponent(query)}`,
     { method: 'GET', headers: getJsonHeaders() },
   );
   return Array.isArray(response) ? response : response.results ?? [];

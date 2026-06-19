@@ -185,9 +185,7 @@ export default function App() {
                 <DashboardView products={productState.products} />
               )}
 
-              {state.activeTab === 'search' && (
-                <GlobalSearchView orders={state.orders} products={productState.products} />
-              )}
+              {state.activeTab === 'search' && <GlobalSearchView />}
             </motion.div>
           </AnimatePresence>
         </main>
