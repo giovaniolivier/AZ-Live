@@ -41,9 +41,12 @@ function getAuthRoute(): 'facebook-callback' | 'facebook-pages' | 'tiktok-callba
 
 export default function App() {
   const state = useAppState();
-  const productState = useProducts();
-  const liveState = useLives();
-  const collaboratorState = useCollaborators();
+  // Les données métier ne sont chargées qu'une fois authentifié : la bascule
+  // `false → true` après connexion déclenche automatiquement le fetch (produits,
+  // lives, pages Facebook, collaborateurs) sans actualisation manuelle.
+  const productState = useProducts(state.isAuthenticated);
+  const liveState = useLives(state.isAuthenticated);
+  const collaboratorState = useCollaborators(state.isAuthenticated);
   const authRoute = getAuthRoute();
 
   useEffect(() => {

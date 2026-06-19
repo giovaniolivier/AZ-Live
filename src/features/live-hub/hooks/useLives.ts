@@ -32,7 +32,12 @@ function isFacebookPermissionError(err: unknown): boolean {
   );
 }
 
-export function useLives() {
+/**
+ * @param enabled  Charge (et recharge) les lives/pages uniquement quand l'utilisateur est
+ *                 authentifié. Le passage `false → true` après connexion déclenche le fetch,
+ *                 évitant d'avoir à actualiser manuellement la page pour voir les données.
+ */
+export function useLives(enabled = true) {
   const [liveSessions, setLiveSessions] = useState<LiveSession[]>([]);
   const [facebookPages, setFacebookPages] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -64,9 +69,10 @@ export function useLives() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     loadLives();
     loadFacebookPages();
-  }, [loadLives, loadFacebookPages]);
+  }, [enabled, loadLives, loadFacebookPages]);
 
   const refreshLive = useCallback(async (id: string): Promise<LiveSession | null> => {
     try {

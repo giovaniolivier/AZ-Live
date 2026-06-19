@@ -27,7 +27,11 @@ interface UseLiveOrdersResult {
 export function useLiveOrders(session: LiveSession | undefined): UseLiveOrdersResult {
   const liveId = session?.id ?? null;
   const isRunning = session?.status === 'En cours';
-  const enabled = Boolean(liveId && isRunning && isBackendLive(liveId));
+  const isTerminated = session?.status === 'Terminé';
+  // On alimente la vue avec les vraies commandes du backend dès qu'il s'agit d'un live
+  // réel (id numérique), qu'il soit « En cours » OU « Terminé » : l'historique complet
+  // (commandes en attente et confirmées) doit rester consultable après la fin du live.
+  const enabled = Boolean(liveId && (isRunning || isTerminated) && isBackendLive(liveId));
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
@@ -57,6 +61,11 @@ export function useLiveOrders(session: LiveSession | undefined): UseLiveOrdersRe
 
     setLoading(true);
     load();
+
+    // Polling actif tant que la session est consultée, y compris pour un live terminé :
+    // une commande en attente peut encore être confirmée après la fin du live (réponse
+    // client traitée côté backend), et la transition « en attente → confirmée » doit se
+    // refléter dans l'UI sans rechargement manuel.
     const interval = setInterval(load, POLL_INTERVAL_MS);
 
     return () => {

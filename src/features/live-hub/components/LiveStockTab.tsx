@@ -41,8 +41,11 @@ export default function LiveStockTab({
     );
   });
 
+  // Live terminé : consultation autorisée, mais aucune modification du dressing.
+  const isTerminated = selectedSession.status === 'Terminé';
+
   const handleRowClick = (p: Product, isAlreadyInDressing: boolean) => {
-    if (isAlreadyInDressing) return;
+    if (isTerminated || isAlreadyInDressing) return;
     const isChecked = selectedStockProductIds.includes(p.id);
     if (isChecked) {
       setSelectedStockProductIds((prev) => prev.filter((id) => id !== p.id));
@@ -132,8 +135,11 @@ export default function LiveStockTab({
                           <input
                             type="checkbox"
                             checked={isChecked}
+                            disabled={isTerminated}
                             onChange={() => handleRowClick(p, isAlreadyInDressing)}
-                            className="h-4 w-4 border-slate-355 border-slate-300 text-indigo-600 rounded focus:ring-indigo-500 cursor-pointer"
+                            className={`h-4 w-4 border-slate-355 border-slate-300 text-indigo-600 rounded focus:ring-indigo-500 ${
+                              isTerminated ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+                            }`}
                           />
                         )}
                       </td>
@@ -222,16 +228,20 @@ export default function LiveStockTab({
         <div className="pt-5 border-t">
           <button
             type="button"
-            disabled={selectedStockProductIds.length === 0 || dressingSaving}
+            disabled={selectedStockProductIds.length === 0 || dressingSaving || isTerminated}
             onClick={handleAddToDressing}
-            className={`w-full py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wide transition-all text-center flex items-center justify-center gap-2 cursor-pointer border-none shadow-md ${
-              selectedStockProductIds.length === 0 || dressingSaving
+            className={`w-full py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wide transition-all text-center flex items-center justify-center gap-2 border-none shadow-md ${
+              selectedStockProductIds.length === 0 || dressingSaving || isTerminated
                 ? 'bg-slate-100 text-slate-405 text-slate-400 cursor-not-allowed shadow-none'
-                : 'bg-indigo-650 bg-indigo-600 hover:bg-indigo-705 hover:bg-indigo-700 text-white shadow-indigo-100 hover:-translate-y-0.5'
+                : 'bg-indigo-650 bg-indigo-600 hover:bg-indigo-705 hover:bg-indigo-700 text-white shadow-indigo-100 hover:-translate-y-0.5 cursor-pointer'
             }`}
           >
             <Plus className="h-4 w-4" />{' '}
-            {dressingSaving ? 'Ajout en cours...' : `Ajouter au Dressing (${selectedStockProductIds.length})`}
+            {isTerminated
+              ? 'Live terminé'
+              : dressingSaving
+                ? 'Ajout en cours...'
+                : `Ajouter au Dressing (${selectedStockProductIds.length})`}
           </button>
         </div>
       </div>

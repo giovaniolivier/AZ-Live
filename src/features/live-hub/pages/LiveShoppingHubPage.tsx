@@ -6,6 +6,7 @@ import { playNotificationSound } from '../../../sound';
 import { useLiveHub } from '../hooks/useLiveHub';
 import { useOwnedLiveSessions } from '../hooks/useOwnedLiveSessions';
 import { useLiveOrders } from '../hooks/useLiveOrders';
+import { useLiveBroadcast } from '../hooks/useLiveBroadcast';
 import { convertToInputValue } from '../utils/dateUtils';
 import LiveSessionList from '../components/LiveSessionList';
 import LiveCreateForm from '../components/LiveCreateForm';
@@ -80,6 +81,7 @@ export default function LiveShoppingHubPage({
   onCloseLiveSession,
 }: LiveShoppingHubPageProps) {
   const hub = useLiveHub();
+  const broadcast = useLiveBroadcast();
 
   const ownedLiveSessions = useOwnedLiveSessions(liveSessions);
 
@@ -93,6 +95,33 @@ export default function LiveShoppingHubPage({
   // Si indisponible (mode démo / live non lancé), on garde la file existante.
   const liveOrders = useLiveOrders(selectedSession);
   const detailOrders = liveOrders.enabled ? liveOrders.orders : orders;
+
+  // Restauration du Live après actualisation : `selectedSessionId` est lu depuis l'URL,
+  // mais la liste des lives arrive de façon asynchrone. Tant que le chargement n'est pas
+  // terminé, on affiche un état de transition au lieu de retomber sur la liste des lives.
+  const livesFetchStarted = React.useRef(false);
+  React.useEffect(() => {
+    if (livesLoading) livesFetchStarted.current = true;
+  }, [livesLoading]);
+
+  const isRestoringLive =
+    Boolean(hub.selectedSessionId) &&
+    !selectedSession &&
+    (livesLoading || !livesFetchStarted.current);
+
+  // Si l'ID présent dans l'URL ne correspond à aucun live accessible une fois le
+  // chargement terminé, on nettoie le paramètre pour revenir proprement à la liste.
+  React.useEffect(() => {
+    if (
+      livesFetchStarted.current &&
+      !livesLoading &&
+      hub.selectedSessionId &&
+      !selectedSession
+    ) {
+      hub.setSelectedSessionId(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [livesLoading, hub.selectedSessionId, selectedSession]);
 
   const resolvePages = (): string[] => {
     if (hub.selectedPages.length > 0) return hub.selectedPages;
@@ -186,6 +215,7 @@ export default function LiveShoppingHubPage({
     if (!hub.selectedSessionId) return;
     try {
       await onCloseLiveSession(hub.selectedSessionId);
+      broadcast.stopBroadcast();
       hub.setSelectedSessionId(null);
       playNotificationSound('delivery');
     } catch (err) {
@@ -196,8 +226,20 @@ export default function LiveShoppingHubPage({
   const handleStartLive = async () => {
     if (!selectedSession) return;
     try {
-      await onStartLiveSession(selectedSession.id);
+      const startedSession = await onStartLiveSession(selectedSession.id);
       playNotificationSound('confirm');
+
+      // Diffusion navigateur : si le backend a provisionné le pont WebRTC (live réel),
+      // on demande l'autorisation caméra et on publie le flux vers Facebook via MediaMTX.
+      try {
+        await broadcast.startBroadcast(startedSession.broadcast);
+      } catch (broadcastErr) {
+        alert(
+          broadcastErr instanceof Error
+            ? broadcastErr.message
+            : "Le live a démarré mais la diffusion caméra n'a pas pu être lancée.",
+        );
+      }
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Erreur lors du démarrage du live.');
     }
@@ -224,7 +266,12 @@ export default function LiveShoppingHubPage({
         </div>
       )}
 
-      {!selectedSession ? (
+      {isRestoringLive ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-24 text-slate-400">
+          <div className="h-8 w-8 rounded-full border-2 border-slate-200 border-t-indigo-500 animate-spin" />
+          <p className="text-xs font-mono uppercase tracking-wider">Chargement du live…</p>
+        </div>
+      ) : !selectedSession ? (
         <div className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>

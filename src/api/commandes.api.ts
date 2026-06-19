@@ -23,6 +23,8 @@ export interface CommandeClientApi {
   adresse: string;
   date_livraison_preferee?: string | null;
   social_handle?: string | null;
+  facebook_id?: string | null;
+  tiktok_id?: string | null;
 }
 
 export interface CommandePaiementApi {

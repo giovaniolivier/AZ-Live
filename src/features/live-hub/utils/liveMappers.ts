@@ -1,4 +1,4 @@
-import { Collaborator, LiveSession } from '../../../types';
+import { Collaborator, LiveBroadcastBridge, LiveSession } from '../../../types';
 import { DEFAULT_VENDEUR_ID } from '../../../api/client';
 import {
   CollaborateurApiResponse,
@@ -27,6 +27,17 @@ const ROLE_FROM_API: Record<string, Collaborator['role']> = {
   superviseur: 'Superviseur',
 };
 
+function mapBroadcastFromApi(api: LiveApiResponse): LiveBroadcastBridge | null {
+  const webrtc = api.diffusion_plateformes?.webrtc;
+  if (!webrtc) return null;
+  return {
+    status: webrtc.status,
+    path: webrtc.path,
+    whipUrl: webrtc.whip_url,
+    publishToken: webrtc.publish_token,
+  };
+}
+
 export function mapLiveFromApi(api: LiveApiResponse): LiveSession {
   return {
     id: String(api.id),
@@ -41,6 +52,7 @@ export function mapLiveFromApi(api: LiveApiResponse): LiveSession {
     totalOrders: api.nb_fiches ?? 0,
     revenue: api.chiffre_affaires ?? 0,
     orders: [],
+    broadcast: mapBroadcastFromApi(api),
   };
 }
 

@@ -11,7 +11,11 @@ import {
 } from '../../live-hub/utils/liveMappers';
 import { getStoredVendeurId } from '../../auth/services/authStorage';
 
-export function useCollaborators() {
+/**
+ * @param enabled  Charge (et recharge) les collaborateurs uniquement quand l'utilisateur est
+ *                 authentifié, afin d'afficher les données dès la connexion sans refresh manuel.
+ */
+export function useCollaborators(enabled = true) {
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,8 +37,9 @@ export function useCollaborators() {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     loadCollaborators();
-  }, [loadCollaborators]);
+  }, [enabled, loadCollaborators]);
 
   const addCollaborator = useCallback(
     async (collab: Omit<Collaborator, 'id' | 'stats' | 'isActive'>) => {
