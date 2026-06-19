@@ -24,7 +24,9 @@ interface LiveSessionDetailProps {
   setSelectedStockProductIds: React.Dispatch<React.SetStateAction<string[]>>;
   stockSearchQuery: string;
   setStockSearchQuery: (val: string) => void;
-  onUpdateLiveSession: (sessionId: string, updates: Partial<LiveSession>) => void;
+  onAddToDressing: (sessionId: string, productIds: string[]) => Promise<void>;
+  onRemoveFromDressing: (productId: string) => Promise<void>;
+  dressingSaving?: boolean;
   ordersPage: number;
   setOrdersPage: (page: number) => void;
   productsPage: number;
@@ -75,7 +77,9 @@ export default function LiveSessionDetail({
   setSelectedStockProductIds,
   stockSearchQuery,
   setStockSearchQuery,
-  onUpdateLiveSession,
+  onAddToDressing,
+  onRemoveFromDressing,
+  dressingSaving = false,
   ordersPage,
   setOrdersPage,
   productsPage,
@@ -108,10 +112,10 @@ export default function LiveSessionDetail({
   onDeleteProduct,
   onPrintProductClick,
 }: LiveSessionDetailProps) {
-  const sessionOrders =
-    selectedSession.status === 'En cours' || selectedSession.status === 'Créé'
-      ? orders
-      : selectedSession.orders || [];
+  // Les commandes réelles (backend) sont fournies via `orders` pour TOUS les statuts,
+  // y compris « Terminé » : l'historique reste consultable après la fin du live.
+  // `selectedSession.orders` (lives locaux/démo) sert de repli si aucune donnée backend.
+  const sessionOrders = orders.length > 0 ? orders : selectedSession.orders || [];
 
   const activeProductsCount = products.filter((p) =>
     selectedSession.selectedProductIds?.includes(p.id)
@@ -202,7 +206,7 @@ export default function LiveSessionDetail({
           setLiveIsAddingProduct={setLiveIsAddingProduct}
           onAddProduct={onAddProduct}
           onEditProduct={onEditProduct}
-          onDeleteProduct={onDeleteProduct}
+          onRemoveFromDressing={onRemoveFromDressing}
           onPrintProductClick={onPrintProductClick}
           onPrintAll={onPrintAllOrders}
         />
@@ -216,7 +220,8 @@ export default function LiveSessionDetail({
           setSelectedStockProductIds={setSelectedStockProductIds}
           stockSearchQuery={stockSearchQuery}
           setStockSearchQuery={setStockSearchQuery}
-          onUpdateLiveSession={onUpdateLiveSession}
+          onAddToDressing={onAddToDressing}
+          dressingSaving={dressingSaving}
           onTabChange={setLiveSubTab}
         />
       )}

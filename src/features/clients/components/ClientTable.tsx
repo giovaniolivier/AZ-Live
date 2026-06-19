@@ -11,10 +11,18 @@ interface ClientTableProps {
   activeFilter: 'all' | 'femme' | 'homme' | 'best';
   currentPage: number;
   itemsPerPage: number;
+  loading?: boolean;
+  showLiveColumn?: boolean;
   onSearchChange: (q: string) => void;
   onFilterChange: (f: 'all' | 'femme' | 'homme' | 'best') => void;
   onPageChange: (p: number) => void;
   onSelectClient: (client: ClientProfile) => void;
+}
+
+function formatLiveAssocie(liveTitles: string[]): string {
+  if (liveTitles.length === 0) return '—';
+  if (liveTitles.length === 1) return liveTitles[0];
+  return `${liveTitles[0]} +${liveTitles.length - 1}`;
 }
 
 export default function ClientTable({
@@ -25,6 +33,8 @@ export default function ClientTable({
   activeFilter,
   currentPage,
   itemsPerPage,
+  loading = false,
+  showLiveColumn = false,
   onSearchChange,
   onFilterChange,
   onPageChange,
@@ -36,6 +46,8 @@ export default function ClientTable({
     (activePage - 1) * itemsPerPage,
     activePage * itemsPerPage
   );
+  // Colonnes : Nom FB, FB ID, Commandes, Articles, Montant, Dernière, [Live], Fiche.
+  const columnCount = showLiveColumn ? 8 : 7;
 
   return (
     <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden lg:col-span-8">
@@ -68,19 +80,27 @@ export default function ClientTable({
         <table className="w-full text-left text-xs text-slate-650">
           <thead>
             <tr className="bg-slate-50/70 border-b border-slate-100 text-slate-400 font-mono text-[9px] uppercase tracking-wider">
-              <th className="py-3 px-5">Nom client</th>
-              <th className="py-3 px-5">Téléphone</th>
-              <th className="py-3 px-5">Adresse principale</th>
-              <th className="py-3 px-5 text-center">Sessions</th>
-              <th className="py-3 px-5 text-right">Montant validé</th>
+              <th className="py-3 px-5">Nom Facebook</th>
+              <th className="py-3 px-5">Facebook User ID</th>
+              <th className="py-3 px-5 text-center">Commandes</th>
+              <th className="py-3 px-5 text-center">Articles</th>
+              <th className="py-3 px-5 text-right">Montant total</th>
+              <th className="py-3 px-5">Dernière commande</th>
+              {showLiveColumn && <th className="py-3 px-5">Live associé</th>}
               <th className="py-3 px-5 text-center">Fiche</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 font-sans text-xs">
-            {filteredClients.length === 0 ? (
+            {loading ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-400 font-mono">
-                  Aucun client détecté dans la base pour l'instant.
+                <td colSpan={columnCount} className="py-12 text-center text-slate-400 font-mono">
+                  Chargement des clients…
+                </td>
+              </tr>
+            ) : filteredClients.length === 0 ? (
+              <tr>
+                <td colSpan={columnCount} className="py-12 text-center text-slate-400 font-mono">
+                  Aucun client détecté pour cette sélection.
                 </td>
               </tr>
             ) : (
@@ -96,8 +116,9 @@ export default function ClientTable({
                     <div className="font-extrabold text-slate-900">{client.name}</div>
                     <div className="text-[10px] text-slate-400 font-mono">{client.handle}</div>
                   </td>
-                  <td className="py-3.5 px-5 font-mono text-[11px] font-semibold text-slate-700">{client.phone}</td>
-                  <td className="py-3.5 px-5 max-w-[180px] truncate font-serif text-slate-500">{client.address}</td>
+                  <td className="py-3.5 px-5 font-mono text-[11px] text-slate-500 max-w-[140px] truncate" title={client.facebookId || ''}>
+                    {client.facebookId || '—'}
+                  </td>
                   <td className="py-3.5 px-5 text-center">
                     <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
                       client.ordersCount >= 2 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
@@ -105,9 +126,18 @@ export default function ClientTable({
                       {client.ordersCount} cmd
                     </span>
                   </td>
+                  <td className="py-3.5 px-5 text-center font-bold text-slate-700">{client.itemsCount}</td>
                   <td className="py-3.5 px-5 text-right font-black text-indigo-600 font-sans">
                     {client.totalSpent.toLocaleString()} Ar
                   </td>
+                  <td className="py-3.5 px-5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                    {client.lastOrderDate || '—'}
+                  </td>
+                  {showLiveColumn && (
+                    <td className="py-3.5 px-5 max-w-[160px] truncate font-serif text-slate-500" title={client.liveTitles.join(', ')}>
+                      {formatLiveAssocie(client.liveTitles)}
+                    </td>
+                  )}
                   <td className="py-3.5 px-5 text-center" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => onSelectClient(client)}

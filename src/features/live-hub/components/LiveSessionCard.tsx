@@ -16,14 +16,14 @@ export default function LiveSessionCard({ session, activeOrders, onConsult, onEd
   const isCompleted = session.status === 'Terminé';
 
   if (isCompleted) {
-    const ordersCount = session.orders?.length || 0;
+    const ordersCount = session.totalOrders ?? session.orders?.length ?? 0;
     return (
       <div className="bg-white rounded-3xl border border-slate-100 p-5 shadow-sm hover:shadow-md transition-all space-y-4 flex flex-col justify-between">
         <div className="space-y-4">
           <div className="flex justify-between items-start">
             <div>
               <span className="text-[9px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold uppercase">
-                LIVE ARCHIVÉ #{session.id.replace('live-', '')}
+                LIVE ARCHIVÉ #{session.id}
               </span>
               <h4 className="font-black text-slate-950 mt-2 text-sm leading-snug">{session.title}</h4>
               <p className="text-[10px] text-slate-400 font-mono mt-0.5">{formatLiveDate(session.date)}</p>

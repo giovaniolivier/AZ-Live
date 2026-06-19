@@ -1,21 +1,9 @@
 import { Product, ProductVariant } from "../types";
 import { mapImagesToApi, mapVariantToApi } from "../features/products/utils/productUtils";
-import { getAuthToken, getStoredVendeurId } from "../features/auth/services/authStorage";
+import { getAuthHeaders, getJsonHeaders } from "./client";
+import { getStoredVendeurId } from "../features/auth/services/authStorage";
 
 const API_URL = import.meta.env.VITE_URL_BACKEND;
-
-function getJsonHeaders() {
-  const token = getAuthToken();
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Token ${token}` } : {}),
-  };
-}
-
-function getAuthHeaders() {
-  const token = getAuthToken();
-  return token ? { Authorization: `Token ${token}` } : {};
-}
 
 function buildProductPayload(product: Omit<Product, "id"> | Partial<Product>) {
   const variantes = (product.variants || []).map((v) => mapVariantToApi(v));

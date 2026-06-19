@@ -8,27 +8,50 @@ import CollaboratorForm from '../components/CollaboratorForm';
 
 interface CollaboratorsPageProps {
   collaborators: Collaborator[];
-  onAddCollaborator: (collab: Omit<Collaborator, 'id' | 'stats' | 'isActive'>) => void;
+  loading?: boolean;
+  error?: string | null;
+  onAddCollaborator: (
+    collab: Omit<Collaborator, 'id' | 'stats' | 'isActive'>,
+  ) => Promise<Collaborator>;
   onToggleStatus: (id: string) => void;
-  onDeleteCollaborator: (id: string) => void;
+  onDeleteCollaborator: (id: string) => Promise<void>;
 }
 
 export default function CollaboratorsPage({
   collaborators,
+  loading = false,
+  error = null,
   onAddCollaborator,
   onToggleStatus,
   onDeleteCollaborator,
 }: CollaboratorsPageProps) {
   const [showAddForm, setShowAddForm] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const handleAddCollaborator = (collab: Omit<Collaborator, 'id' | 'stats' | 'isActive'>) => {
-    onAddCollaborator(collab);
-    setShowAddForm(false);
+  const handleAddCollaborator = async (
+    collab: Omit<Collaborator, 'id' | 'stats' | 'isActive'>,
+  ) => {
+    setSaving(true);
+    try {
+      await onAddCollaborator(collab);
+      setShowAddForm(false);
+    } catch {
+      // error shown via prop
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await onDeleteCollaborator(id);
+    } catch {
+      // error shown via prop
+    }
   };
 
   return (
     <div className="space-y-6" id="collab-central-view">
-      {/* PANEL INTRO TITLE */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-black text-secondary tracking-tight font-sans">Gestion des Collaborateurs</h2>
@@ -45,24 +68,43 @@ export default function CollaboratorsPage({
         </button>
       </div>
 
-      {/* COLLABORATORS CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {collaborators.map((col) => (
-          <CollaboratorCard
-            key={col.id}
-            collaborator={col}
-            onToggleStatus={onToggleStatus}
-            onDelete={onDeleteCollaborator}
-          />
-        ))}
-      </div>
+      {loading && (
+        <div className="bg-white border rounded-3xl p-8 text-center text-slate-400 border-dashed text-xs">
+          Chargement des collaborateurs...
+        </div>
+      )}
 
-      {/* RECRUITMENT MODAL */}
+      {error && (
+        <div className="bg-white border border-rose-100 rounded-3xl p-4 text-center text-rose-600 text-xs">
+          {error}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {collaborators.length === 0 ? (
+            <div className="col-span-full bg-white border rounded-3xl p-8 text-center text-slate-400 border-dashed text-xs">
+              Aucun collaborateur enregistré. Cliquez sur « Recruter un opérateur » pour en ajouter.
+            </div>
+          ) : (
+            collaborators.map((col) => (
+              <CollaboratorCard
+                key={col.id}
+                collaborator={col}
+                onToggleStatus={onToggleStatus}
+                onDelete={handleDelete}
+              />
+            ))
+          )}
+        </div>
+      )}
+
       <AnimatePresence>
         {showAddForm && (
           <CollaboratorForm
             onSubmit={handleAddCollaborator}
             onClose={() => setShowAddForm(false)}
+            saving={saving}
           />
         )}
       </AnimatePresence>

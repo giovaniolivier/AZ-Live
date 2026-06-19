@@ -58,6 +58,16 @@ export interface Order {
   mobileMoneyScreenshot?: string;
   commentSnippet?: string;
   liveSessionId?: string;
+  /** Titre du live associé à la commande (pour l'affichage multi-lives côté Clients). */
+  liveTitle?: string;
+  /** Identifiant Facebook (PSID/ASID) du client, si capturé depuis un commentaire Live. */
+  facebookId?: string;
+  /** Date/heure complète de création de la commande (ISO), pour tri et affichage détaillé. */
+  orderDateTime?: string;
+  /** Quantité calculée pour la commande (1 par défaut, le backend gère une unité par commande). */
+  quantity?: number;
+  /** Photo du produit commandé (URL), pour l'affichage dans les tableaux de commandes. */
+  productImage?: string;
 }
 
 export interface Collaborator {
@@ -75,6 +85,17 @@ export interface Collaborator {
   isActive: boolean;
 }
 
+/**
+ * Pont de diffusion WebRTC (WHIP) renvoyé par le backend au démarrage d'un live.
+ * Sert à publier la webcam du navigateur vers MediaMTX, qui relaie vers Facebook.
+ */
+export interface LiveBroadcastBridge {
+  status: string;
+  path?: string;
+  whipUrl?: string;
+  publishToken?: string;
+}
+
 export interface LiveSession {
   id: string;
   title: string;
@@ -83,7 +104,10 @@ export interface LiveSession {
   connectedPages?: string[];
   selectedProductIds?: string[];
   assignedCollaborator?: string;
+  operateurId?: number | null;
+  vendeurId?: number;
   totalOrders: number;
   revenue: number;
   orders: Order[];
+  broadcast?: LiveBroadcastBridge | null;
 }

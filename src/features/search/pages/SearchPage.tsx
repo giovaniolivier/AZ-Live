@@ -1,16 +1,10 @@
 import React from 'react';
-import { Order, Product } from '../../../types';
-import { Search, AlertCircle, Compass } from 'lucide-react';
+import { Search, AlertCircle, Compass, Loader2 } from 'lucide-react';
 import { useSearch } from '../hooks/useSearch';
 import SearchResultCard from '../components/SearchResultCard';
 
-interface SearchPageProps {
-  orders: Order[];
-  products: Product[];
-}
-
-export default function SearchPage({ orders, products }: SearchPageProps) {
-  const { query, setQuery, cleanQuery, searchResults } = useSearch(orders, products);
+export default function SearchPage() {
+  const { query, setQuery, cleanQuery, searchResults, loading, error } = useSearch();
 
   return (
     <div className="space-y-6" id="azlive-global-search">
@@ -41,7 +35,7 @@ export default function SearchPage({ orders, products }: SearchPageProps) {
         </div>
 
         {/* STATS COUNT */}
-        {cleanQuery && (
+        {cleanQuery && !loading && !error && (
             <div className="text-xs text-secondary font-mono">
             {searchResults.length} colis correspondant{searchResults.length > 1 ? 's' : ''} trouvé
             {searchResults.length > 1 ? 's' : ''} pour:{' '}
@@ -51,7 +45,18 @@ export default function SearchPage({ orders, products }: SearchPageProps) {
       </div>
 
       {/* SEARCH RESULTS FEED */}
-      {cleanQuery === '' ? (
+      {error ? (
+        <div className="bg-white p-8 rounded-3xl border text-center text-slate-500">
+          <AlertCircle className="h-10 w-10 text-rose-500 mx-auto mb-2" />
+          <p className="font-bold text-slate-800">La recherche a échoué</p>
+          <p className="text-xs max-w-sm mx-auto mt-1">{error}</p>
+        </div>
+      ) : loading ? (
+        <div className="bg-slate-50 border border-slate-200 border-dashed p-12 rounded-3xl text-center text-slate-400">
+          <Loader2 className="h-10 w-10 mx-auto text-indigo-400 mb-2 animate-spin" />
+          <p className="text-xs max-w-sm mx-auto mt-1 font-mono">Recherche en cours…</p>
+        </div>
+      ) : cleanQuery === '' ? (
         <div className="bg-slate-50 border border-slate-200 border-dashed p-12 rounded-3xl text-center text-slate-400">
           <Compass
             className="h-14 w-14 mx-auto text-slate-300 stroke-1 mb-2 animate-spin"

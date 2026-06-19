@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   fetchProducts,
   createProduct,
@@ -9,16 +9,17 @@ import { Product } from "../../../types";
 import { mapProductFromApi } from "../utils/productUtils";
 import { getStoredVendeurId } from "../../auth/services/authStorage";
 
-export function useProducts() {
+/**
+ * @param enabled  Charge (et recharge) les produits uniquement quand l'utilisateur est
+ *                 authentifié. Le passage `false → true` après connexion déclenche le fetch
+ *                 pour un affichage immédiat sans actualisation manuelle.
+ */
+export function useProducts(enabled = true) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadProducts();
-  }, []);
-
-  const loadProducts = async () => {
+  const loadProducts = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -35,7 +36,12 @@ export function useProducts() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    loadProducts();
+  }, [enabled, loadProducts]);
 
   const addProduct = async (product: Omit<Product, "id">) => {
     try {

@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 
 import { useAppState } from './hooks/useAppState';
 import { useProducts } from './features/products/hooks/useProducts';
+import { useLives } from './features/live-hub/hooks/useLives';
+import { useCollaborators } from './features/collaborators/hooks/useCollaborators';
 import { fetchAuthMe } from './api/auth.api';
 import {
   clearSession,
@@ -28,7 +30,6 @@ import DashboardView from './features/dashboard';
 import GlobalSearchView from './features/search';
 import { Sidebar, Header, MobileMenu, PromoAlert } from './shared/layouts';
 
-
 function getAuthRoute(): 'facebook-callback' | 'facebook-pages' | 'tiktok-callback' | 'tiktok-confirm' | null {
   const path = window.location.pathname.replace(/\/$/, '');
   if (path === '/auth/facebook/success') return 'facebook-callback';
@@ -40,7 +41,12 @@ function getAuthRoute(): 'facebook-callback' | 'facebook-pages' | 'tiktok-callba
 
 export default function App() {
   const state = useAppState();
-  const productState = useProducts();
+  // Les données métier ne sont chargées qu'une fois authentifié : la bascule
+  // `false → true` après connexion déclenche automatiquement le fetch (produits,
+  // lives, pages Facebook, collaborateurs) sans actualisation manuelle.
+  const productState = useProducts(state.isAuthenticated);
+  const liveState = useLives(state.isAuthenticated);
+  const collaboratorState = useCollaborators(state.isAuthenticated);
   const authRoute = getAuthRoute();
 
   useEffect(() => {
@@ -109,10 +115,8 @@ export default function App() {
       />
 
       <div className="flex-1 flex flex-col min-h-screen">
-        {/* GLOBAL PROMO / INFO BANNER (visible sur toutes les pages) */}
         <PromoAlert onShowGuide={() => state.setShowHowItWorks(true)} />
 
-        {/* CORE WORKSPACE PORTAL CONTAINER */}
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 flex-1" id="azlive-core-stage">
           <AnimatePresence mode="wait">
             <motion.div
@@ -122,29 +126,41 @@ export default function App() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.15 }}
             >
-              {state.activeTab === 'live_hub' && (
-                <LiveShoppingHub
-                  orders={state.orders}
-                  products={productState.products}
-                  collaborators={state.collaborators}
-                  liveSessions={state.liveSessions}
-                  connectedPages={state.connectedPagesList}
-                  onAddNewLive={state.handleAddNewLive}
-                  onUpdateLiveSession={state.handleUpdateLiveSession}
-                  onStartLiveSession={state.handleStartLiveSession}
-                  onUpdateOrder={state.handleUpdateOrder}
-                  onDeleteOrder={state.handleDeleteOrder}
-                  onSendToDelivery={state.handleSendToDelivery}
-                  onAddManualOrder={state.handleAddManualOrder}
-                  onAddProduct={productState.addProduct}
-                  onEditProduct={productState.editProduct}
-                  onDeleteProduct={productState.deleteProduct}
-                  simulationActive={state.simulationOn}
-                  setSimulationActive={state.setSimulationOn}
-                  onCloseLiveSession={state.handleCloseLiveSession}
-                />
-              )}
+             {state.activeTab === 'live_hub' && (
+  <LiveShoppingHub
+    orders={state.orders}
+    products={productState.products}
+    productsLoading={productState.loading}
 
+    collaborators={collaboratorState.collaborators}
+
+    liveSessions={liveState.liveSessions}
+    facebookPages={liveState.facebookPages}
+
+    livesLoading={liveState.loading}
+    livesError={liveState.error}
+    livesSaving={liveState.saving}
+
+    onCreateLiveSession={liveState.createLiveSession}
+    onUpdateLiveSession={liveState.updateLiveSession}
+    onUpdateLiveDressing={liveState.updateLiveDressing}
+
+    onStartLiveSession={liveState.startLiveSession}
+    onCloseLiveSession={liveState.closeLiveSession}
+
+    onUpdateOrder={state.handleUpdateOrder}
+    onDeleteOrder={state.handleDeleteOrder}
+    onSendToDelivery={state.handleSendToDelivery}
+    onAddManualOrder={state.handleAddManualOrder}
+
+    onAddProduct={productState.addProduct}
+    onEditProduct={productState.editProduct}
+    onDeleteProduct={productState.deleteProduct}
+
+    simulationActive={state.simulationOn}
+    setSimulationActive={state.setSimulationOn}
+  />
+)}
               {state.activeTab === 'products' && (
                 <ProductManagement
                   products={productState.products}
@@ -156,31 +172,27 @@ export default function App() {
 
               {state.activeTab === 'clients' && (
                 <ClientsView
-                  orders={state.orders}
+                  liveSessions={liveState.liveSessions}
                   onUpdateClientInOrders={state.handleUpdateClientInOrders}
                 />
               )}
 
               {state.activeTab === 'collaborators' && (
                 <CollaboratorsView
-                  collaborators={state.collaborators}
-                  onAddCollaborator={state.handleAddCollaborator}
-                  onToggleStatus={state.handleToggleCollabStatus}
-                  onDeleteCollaborator={state.handleDeleteCollaborator}
+                  collaborators={collaboratorState.collaborators}
+                  loading={collaboratorState.loading}
+                  error={collaboratorState.error}
+                  onAddCollaborator={collaboratorState.addCollaborator}
+                  onToggleStatus={collaboratorState.toggleCollaboratorStatus}
+                  onDeleteCollaborator={collaboratorState.removeCollaborator}
                 />
               )}
 
               {state.activeTab === 'dashboard' && (
-                <DashboardView
-                  orders={state.orders}
-                  products={productState.products}
-                  liveSessions={state.liveSessions}
-                />
+                <DashboardView products={productState.products} />
               )}
 
-              {state.activeTab === 'search' && (
-                <GlobalSearchView orders={state.orders} products={productState.products} />
-              )}
+              {state.activeTab === 'search' && <GlobalSearchView />}
             </motion.div>
           </AnimatePresence>
         </main>

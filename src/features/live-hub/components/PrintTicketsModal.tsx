@@ -18,10 +18,11 @@ export default function PrintTicketsModal({
   printOrderFilter,
   onClose,
 }: PrintTicketsModalProps) {
-  const baseOrders =
-    selectedSession.status === 'En cours' || selectedSession.status === 'Créé'
-      ? orders
-      : selectedSession.orders || [];
+  // Même source que les tableaux de commandes (LiveOrdersTab) : on privilégie les commandes
+  // backend (`orders`) quand elles existent, pour TOUS les statuts — y compris « Terminé ».
+  // Les `id` imprimés (printOrderFilter) proviennent de cette même liste : sans cet alignement,
+  // l'impression d'un live terminé ne trouvait aucune commande (régression du bouton Imprimer).
+  const baseOrders = orders.length > 0 ? orders : selectedSession.orders || [];
 
   let sOrders = [...baseOrders];
   if (printProductFilter) {

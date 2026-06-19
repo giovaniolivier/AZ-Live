@@ -12,6 +12,7 @@ import { playNotificationSound } from '../services/sound';
 import {
   clearSession,
   getConnectedPageNames,
+  getStoredVendeurId,
   isAuthenticated as isStoredAuthenticated,
   saveDemoSession,
 } from '../../features/auth/services/authStorage';
@@ -74,6 +75,9 @@ export function useAppState() {
   // Auto comments injector loop representing raw comment stream capture
   useEffect(() => {
     if (!simulationOn) return;
+    // Vendeur réel connecté : les vraies commandes (capture JP backend) prennent
+    // le relais, on n'injecte donc pas de commentaires simulés.
+    if (getStoredVendeurId() != null) return;
 
     const interval = setInterval(() => {
       const client =
