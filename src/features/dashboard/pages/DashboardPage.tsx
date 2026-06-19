@@ -1,25 +1,16 @@
 import React from 'react';
-import { Order, Product, LiveSession } from '../../../types';
-import { computeDashboardData } from '../hooks/useDashboard';
+import { Product } from '../../../types';
+import { useDashboardStats } from '../hooks/useDashboard';
 import DashboardStats from '../components/DashboardStats';
 import MonthlyChart from '../components/MonthlyChart';
 import ProductLeaderboard from '../components/ProductLeaderboard';
 
 interface DashboardPageProps {
-  orders: Order[];
   products: Product[];
-  liveSessions?: LiveSession[];
 }
 
-export default function DashboardPage({ orders, products, liveSessions = [] }: DashboardPageProps) {
-  const {
-    caTotalCumule,
-    articlesVendusTotal,
-    totalLivesRealises,
-    nbrArticlesEnStock,
-    monthlyChartData,
-    productLeaderboard,
-  } = computeDashboardData(orders, products, liveSessions);
+export default function DashboardPage({ products }: DashboardPageProps) {
+  const { data, loading, error } = useDashboardStats(products);
 
   return (
     <div className="space-y-6" id="azlive-analytics-dashboard">
@@ -31,19 +22,31 @@ export default function DashboardPage({ orders, products, liveSessions = [] }: D
         </p>
       </div>
 
+      {error && (
+        <div className="bg-white border border-rose-100 rounded-2xl p-4 text-xs text-rose-600">
+          {error}
+        </div>
+      )}
+
+      {loading && !data && (
+        <div className="text-center text-xs text-slate-400 font-mono py-2">
+          Chargement des statistiques…
+        </div>
+      )}
+
       {/* METRICS ROW */}
       <DashboardStats
-        caTotalCumule={caTotalCumule}
-        articlesVendusTotal={articlesVendusTotal}
-        totalLivesRealises={totalLivesRealises}
-        nbrArticlesEnStock={nbrArticlesEnStock}
+        caTotalCumule={data?.caTotalCumule ?? 0}
+        articlesVendusTotal={data?.articlesVendusTotal ?? 0}
+        totalLivesRealises={data?.totalLivesRealises ?? 0}
+        nbrArticlesEnStock={data?.nbrArticlesEnStock ?? 0}
       />
 
       {/* MONTHLY CHART */}
-      <MonthlyChart data={monthlyChartData} />
+      <MonthlyChart data={data?.monthlyChartData ?? []} />
 
       {/* PRODUCT LEADERBOARD */}
-      <ProductLeaderboard items={productLeaderboard} />
+      <ProductLeaderboard items={data?.productLeaderboard ?? []} />
     </div>
   );
 }
