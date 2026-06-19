@@ -39,6 +39,11 @@ export interface CommandeLivraisonApi {
   statut: string;
 }
 
+export interface CommandeLiveApi {
+  id: number;
+  titre: string;
+}
+
 export interface CommandeApiResponse {
   id: number;
   client: CommandeClientApi;
@@ -49,6 +54,7 @@ export interface CommandeApiResponse {
   date_creation: string;
   paiement: CommandePaiementApi | null;
   livraison: CommandeLivraisonApi | null;
+  live?: CommandeLiveApi | null;
 }
 
 /**
@@ -58,6 +64,20 @@ export interface CommandeApiResponse {
 export async function fetchCommandesByLive(liveId: string | number): Promise<CommandeApiResponse[]> {
   const response = await apiRequest<CommandeApiResponse[] | { results: CommandeApiResponse[] }>(
     `commandes/?live_id=${liveId}`,
+    { method: 'GET', headers: getJsonHeaders() },
+  );
+  return Array.isArray(response) ? response : response.results ?? [];
+}
+
+/**
+ * Récupère toutes les commandes d'un vendeur (tous lives confondus).
+ * Le filtre `vendeur_id` est géré côté backend par `CommandeListCreateView`.
+ */
+export async function fetchCommandesByVendeur(
+  vendeurId: string | number,
+): Promise<CommandeApiResponse[]> {
+  const response = await apiRequest<CommandeApiResponse[] | { results: CommandeApiResponse[] }>(
+    `commandes/?vendeur_id=${vendeurId}`,
     { method: 'GET', headers: getJsonHeaders() },
   );
   return Array.isArray(response) ? response : response.results ?? [];

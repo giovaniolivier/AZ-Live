@@ -10,11 +10,23 @@ const MALE_NAME_HINTS = [
   'michel', 'thierry', 'andrian', 'toky', 'hary', 'solofo',
 ];
 
+/** Compare deux dates de commande (ISO de préférence, sinon heure brute) pour le tri « plus récent ». */
+function isMoreRecent(candidate: Order, current: { lastOrderDateTime?: string; lastOrderDate: string }): boolean {
+  const a = candidate.orderDateTime || candidate.orderTime || '';
+  const b = current.lastOrderDateTime || current.lastOrderDate || '';
+  return a.localeCompare(b) > 0;
+}
+
 function buildClientProfiles(orders: Order[]): ClientProfile[] {
   const clientMap = new Map<string, ClientProfile>();
 
   orders.forEach((o) => {
-    const key = o.customerPhone.trim() || o.customerHandle.trim() || o.customerName.trim();
+    // Clé d'identité : on privilégie l'ID Facebook (client Live), puis téléphone / handle / nom.
+    const key =
+      (o.facebookId && o.facebookId.trim()) ||
+      o.customerPhone.trim() ||
+      o.customerHandle.trim() ||
+      o.customerName.trim();
     if (!key) return;
 
     if (!clientMap.has(key)) {
@@ -37,9 +49,13 @@ function buildClientProfiles(orders: Order[]): ClientProfile[] {
         phone: o.customerPhone || 'N/A',
         handle: o.customerHandle || '@anonyme',
         address: o.deliveryAddress || 'Non communiquée',
+        facebookId: o.facebookId || undefined,
         totalSpent: 0,
         ordersCount: 0,
+        itemsCount: 0,
         lastOrderDate: o.orderTime,
+        lastOrderDateTime: o.orderDateTime,
+        liveTitles: [],
         ordersList: [],
         gender,
         shippingType: isCollecte ? 'Collecte' : 'Livraison',
@@ -51,6 +67,15 @@ function buildClientProfiles(orders: Order[]): ClientProfile[] {
     profile.ordersList.push(o);
     if (o.status !== 'annulé') {
       profile.totalSpent += o.price;
+      profile.itemsCount += o.quantity ?? 1;
+    }
+    if (!profile.facebookId && o.facebookId) profile.facebookId = o.facebookId;
+    if (o.liveTitle && !profile.liveTitles.includes(o.liveTitle)) {
+      profile.liveTitles.push(o.liveTitle);
+    }
+    if (isMoreRecent(o, profile)) {
+      profile.lastOrderDate = o.orderTime;
+      profile.lastOrderDateTime = o.orderDateTime;
     }
   });
 

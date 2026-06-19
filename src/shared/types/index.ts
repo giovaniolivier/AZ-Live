@@ -58,6 +58,8 @@ export interface Order {
   mobileMoneyScreenshot?: string;
   commentSnippet?: string;
   liveSessionId?: string;
+  /** Titre du live associé à la commande (pour l'affichage multi-lives côté Clients). */
+  liveTitle?: string;
   /** Identifiant Facebook (PSID/ASID) du client, si capturé depuis un commentaire Live. */
   facebookId?: string;
   /** Date/heure complète de création de la commande (ISO), pour tri et affichage détaillé. */

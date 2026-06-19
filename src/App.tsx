@@ -165,7 +165,7 @@ export default function App() {
 
               {state.activeTab === 'clients' && (
                 <ClientsView
-                  orders={state.orders}
+                  liveSessions={liveState.liveSessions}
                   onUpdateClientInOrders={state.handleUpdateClientInOrders}
                 />
               )}
