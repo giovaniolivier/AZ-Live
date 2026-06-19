@@ -27,7 +27,7 @@ export default function FacebookPagesSelectionPage({
   onLoginSuccess,
 }: FacebookPagesSelectionPageProps) {
   const [pendingAuth, setPendingAuth] = useState<PendingFacebookAuth | null>(null);
-  const [selectedPageName, setSelectedPageName] = useState<string | null>(null);
+  const [selectedPageNames, setSelectedPageNames] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showFaq, setShowFaq] = useState(false);
@@ -45,31 +45,35 @@ export default function FacebookPagesSelectionPage({
     }
 
     setPendingAuth(pending);
-    setSelectedPageName(pending.pages[0]?.nom ?? null);
+    // Pré-cochage de toutes les pages : l'utilisateur peut décocher celles à exclure.
+    setSelectedPageNames(pending.pages.map((page) => page.nom));
   }, []);
 
   const handleTogglePage = (pageName: string) => {
     playNotificationSound('click');
-    setSelectedPageName(pageName);
+    setSelectedPageNames((prev) =>
+      prev.includes(pageName) ? prev.filter((name) => name !== pageName) : [...prev, pageName],
+    );
   };
 
   const handleConfirmSelection = () => {
-    if (!pendingAuth || !selectedPageName) return;
+    if (!pendingAuth || selectedPageNames.length === 0) return;
 
-    const selectedPage = pendingAuth.pages.find((page) => page.nom === selectedPageName);
-    if (!selectedPage) {
-      setErrorMessage('Page sélectionnée introuvable. Veuillez réessayer.');
+    const selectedPages: FacebookPageOption[] = pendingAuth.pages
+      .filter((page) => selectedPageNames.includes(page.nom))
+      .map((page) => ({
+        ...page,
+        pageAccessToken: resolvePageAccessToken(page, pendingAuth.pages),
+      }));
+
+    if (selectedPages.length === 0) {
+      setErrorMessage('Pages sélectionnées introuvables. Veuillez réessayer.');
       return;
     }
 
     setIsSaving(true);
 
-    const pageWithToken: FacebookPageOption = {
-      ...selectedPage,
-      pageAccessToken: resolvePageAccessToken(selectedPage, pendingAuth.pages),
-    };
-
-    const session = buildFacebookSession(pendingAuth, pageWithToken);
+    const session = buildFacebookSession(pendingAuth, selectedPages);
     saveFacebookSession(session);
     clearPendingFacebookAuth();
 
@@ -116,9 +120,8 @@ export default function FacebookPagesSelectionPage({
               <SelectPagesStep
                 selectedPlatform="Facebook"
                 availablePages={pageNames}
-                selectedPages={selectedPageName ? [selectedPageName] : []}
+                selectedPages={selectedPageNames}
                 onTogglePage={handleTogglePage}
-                singleSelect
                 confirmLabel={isSaving ? 'Connexion en cours...' : 'Confirmer et accéder à l\'application'}
                 onBack={() => {
                   clearPendingFacebookAuth();
@@ -126,7 +129,7 @@ export default function FacebookPagesSelectionPage({
                   window.location.reload();
                 }}
                 onConfirm={handleConfirmSelection}
-                confirmDisabled={!selectedPageName || isSaving}
+                confirmDisabled={selectedPageNames.length === 0 || isSaving}
               />
             )}
           </AnimatePresence>

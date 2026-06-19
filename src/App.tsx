@@ -126,34 +126,41 @@ export default function App() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.15 }}
             >
-              {state.activeTab === 'live_hub' && (
-                <LiveShoppingHub
-                  orders={state.orders}
-                  products={productState.products}
-                  productsLoading={productState.loading}
-                  collaborators={collaboratorState.collaborators}
-                  liveSessions={liveState.liveSessions}
-                  facebookPages={liveState.facebookPages}
-                  livesLoading={liveState.loading}
-                  livesError={liveState.error}
-                  livesSaving={liveState.saving}
-                  onCreateLiveSession={liveState.createLiveSession}
-                  onUpdateLiveSession={liveState.updateLiveSession}
-                  onUpdateLiveDressing={liveState.updateLiveDressing}
-                  onStartLiveSession={liveState.startLiveSession}
-                  onCloseLiveSession={liveState.closeLiveSession}
-                  onUpdateOrder={state.handleUpdateOrder}
-                  onDeleteOrder={state.handleDeleteOrder}
-                  onSendToDelivery={state.handleSendToDelivery}
-                  onAddManualOrder={state.handleAddManualOrder}
-                  onAddProduct={productState.addProduct}
-                  onEditProduct={productState.editProduct}
-                  onDeleteProduct={productState.deleteProduct}
-                  simulationActive={state.simulationOn}
-                  setSimulationActive={state.setSimulationOn}
-                />
-              )}
+             {state.activeTab === 'live_hub' && (
+  <LiveShoppingHub
+    orders={state.orders}
+    products={productState.products}
+    productsLoading={productState.loading}
 
+    collaborators={collaboratorState.collaborators}
+
+    liveSessions={liveState.liveSessions}
+    facebookPages={liveState.facebookPages}
+
+    livesLoading={liveState.loading}
+    livesError={liveState.error}
+    livesSaving={liveState.saving}
+
+    onCreateLiveSession={liveState.createLiveSession}
+    onUpdateLiveSession={liveState.updateLiveSession}
+    onUpdateLiveDressing={liveState.updateLiveDressing}
+
+    onStartLiveSession={liveState.startLiveSession}
+    onCloseLiveSession={liveState.closeLiveSession}
+
+    onUpdateOrder={state.handleUpdateOrder}
+    onDeleteOrder={state.handleDeleteOrder}
+    onSendToDelivery={state.handleSendToDelivery}
+    onAddManualOrder={state.handleAddManualOrder}
+
+    onAddProduct={productState.addProduct}
+    onEditProduct={productState.editProduct}
+    onDeleteProduct={productState.deleteProduct}
+
+    simulationActive={state.simulationOn}
+    setSimulationActive={state.setSimulationOn}
+  />
+)}
               {state.activeTab === 'products' && (
                 <ProductManagement
                   products={productState.products}

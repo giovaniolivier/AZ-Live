@@ -99,7 +99,10 @@ export function saveFacebookSession(session: FacebookAuthSession): void {
   localStorage.setItem(LOCAL_KEYS.SELECTED_FACEBOOK_PAGE, JSON.stringify(session.selectedPage));
   localStorage.setItem(LOCAL_KEYS.OAUTH_SCOPES, JSON.stringify(session.oauthScopes));
   localStorage.setItem(LOCAL_KEYS.FACEBOOK_CONNECTED, String(session.facebookConnected));
-  localStorage.setItem(LOCAL_KEYS.CONNECTED_PAGES_LIST, JSON.stringify([session.selectedPage.nom]));
+  const selectedPageNames = (
+    session.selectedPages?.length ? session.selectedPages : [session.selectedPage]
+  ).map((page) => page.nom);
+  localStorage.setItem(LOCAL_KEYS.CONNECTED_PAGES_LIST, JSON.stringify(selectedPageNames));
   localStorage.setItem(LOCAL_KEYS.SESSION_CREATED, String(session.created));
   localStorage.removeItem(LOCAL_KEYS.DEMO_MODE);
   clearPendingFacebookAuth();
