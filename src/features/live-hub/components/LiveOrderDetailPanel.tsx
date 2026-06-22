@@ -174,7 +174,7 @@ export default function LiveOrderDetailPanel({
 
         <button
           onClick={() => onPrintClick(ord.id)}
-          className="w-full py-2 px-4 bg-slate-900 border border-slate-900 hover:bg-slate-800 text-white font-extrabold rounded-xl text-xs uppercase transition-colors cursor-pointer text-center flex items-center justify-center gap-1.5 shadow-sm"
+          className="w-full py-2 px-4 bg-secondary border border-secondary hover:bg-slate-800 text-white font-extrabold rounded-xl text-xs uppercase transition-colors cursor-pointer text-center flex items-center justify-center gap-1.5 shadow-sm"
         >
           <Printer className="h-4 w-4 text-indigo-400" />
           Imprimer ticket thermocollant

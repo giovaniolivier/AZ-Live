@@ -98,7 +98,7 @@ export default function LiveSessionHeader({
       {selectedSession.status === 'Terminé' && (
         <button
           onClick={handlePrintClick}
-          className="px-5 py-2.5 bg-indigo-605 bg-indigo-600 hover:bg-indigo-705 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase transition-all cursor-pointer flex items-center gap-2 shadow-sm border-none"
+          className="px-5 py-2.5 bg-secondary bg-indigo-600 hover:bg-indigo-705 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase transition-all cursor-pointer flex items-center gap-2 shadow-sm border-none"
         >
           <Printer className="h-4 w-4" /> Imprimer tickets produits
         </button>

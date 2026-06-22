@@ -187,7 +187,7 @@ export default function LiveOrdersTab({
   const subTabClass = (tab: OrdersSubTab) =>
     `px-6 py-3 text-xs font-black uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
       ordersSubTab === tab
-        ? 'border-indigo-600 text-indigo-600 font-extrabold'
+        ? 'border-secondary text-secondary font-extrabold'
         : 'border-transparent text-slate-500 hover:text-slate-850'
     }`;
 
@@ -383,7 +383,7 @@ export default function LiveOrdersTab({
                   onPrintAll();
                   playNotificationSound('click');
                 }}
-                className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-850 rounded-xl text-[10px] font-black uppercase flex items-center gap-1 transition-all border border-indigo-100 cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-accent hover:text-indigo-850 rounded-xl text-[10px] font-black uppercase flex items-center gap-1 transition-all border border-indigo-100 cursor-pointer whitespace-nowrap"
                 title="Imprimer tous les tickets thermiques pour ce direct"
               >
                 <Printer className="h-3 w-3" /> Imprimer tout
@@ -398,7 +398,7 @@ export default function LiveOrdersTab({
                     onAddManualOrder();
                     playNotificationSound('click');
                   }}
-                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-705 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-1 cursor-pointer shadow-sm transition-all whitespace-nowrap border-none"
+                  className="px-3.5 py-2 bg-secondary hover:bg-emerald-705 hover:bg-emerald-700 text-white rounded-xl text-[10px] font-black uppercase flex items-center justify-center gap-1 cursor-pointer shadow-sm transition-all whitespace-nowrap border-none"
                 >
                   <Plus className="h-3 w-3" /> Ajouter commande
                 </button>

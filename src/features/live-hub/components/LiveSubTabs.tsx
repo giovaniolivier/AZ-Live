@@ -21,7 +21,7 @@ export default function LiveSubTabs({
   const tabClass = (tab: typeof activeTab) =>
     `px-6 py-3 text-xs font-black uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
       activeTab === tab
-        ? 'border-indigo-600 text-indigo-600 font-extrabold'
+        ? 'border-accent text-accent font-extrabold'
         : 'border-transparent text-slate-500 hover:text-slate-850'
     }`;
 
