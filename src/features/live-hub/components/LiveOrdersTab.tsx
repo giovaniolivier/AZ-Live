@@ -272,7 +272,7 @@ export default function LiveOrdersTab({
                   onPrintSingle(ord.id);
                   playNotificationSound('click');
                 }}
-                className="p-1.5 bg-slate-50 hover:bg-slate-100 text-indigo-700 hover:text-white hover:bg-indigo-600 rounded-lg border border-slate-200 transition-all cursor-pointer inline-flex items-center justify-center shadow-xs"
+                className="p-1.5 bg-slate-50 text-indigo-700 hover:text-white hover:bg-indigo-600 rounded-lg border border-slate-200 transition-all cursor-pointer inline-flex items-center justify-center shadow-xs"
                 title="Imprimer ce ticket thermique"
               >
                 <Printer className="h-3.5 w-3.5" />
