@@ -53,6 +53,15 @@ async function readError(res: Response): Promise<string> {
   }
 }
 
+export async function fetchPublicTikTokLoginUrl(liveId: number): Promise<{ auth_url: string }> {
+  const res = await fetch(buildUrl(`public/lives/${liveId}/tiktok-login/`), {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
 export async function lookupPublicOrders(liveId: number, handle: string): Promise<PublicOrderLookup> {
   const res = await fetch(
     buildUrl(`public/lives/${liveId}/order-form/?handle=${encodeURIComponent(handle)}`),
