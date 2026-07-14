@@ -12,6 +12,9 @@ export interface PublicOrderItem {
   couleur: string;
   prix_unitaire: string | null;
   quantite: number | null;
+  stock_disponible?: number | null;
+  stock_actuel?: number | null;
+  en_rupture?: boolean;
 }
 
 export interface PublicOrderLookup {
@@ -34,7 +37,18 @@ export interface PublicOrderSubmitPayload {
 
 export interface PublicOrderSubmitResult {
   status: string;
-  traitees: { commande_id: number; status: string; complet: boolean }[];
+  traitees: {
+    commande_id: number;
+    status: string;
+    complet: boolean;
+    en_attente?: boolean;
+  }[];
+  erreurs: { commande_id?: number; detail: string; rupture_stock?: boolean }[];
+}
+
+export interface PublicOrderCancelResult {
+  status: string;
+  annulees: { commande_id: number; status: string; annule: boolean }[];
   erreurs: { commande_id?: number; detail: string }[];
 }
 
@@ -80,6 +94,32 @@ export async function submitPublicOrder(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error(await readError(res));
-  return res.json();
+  const data = await res.json().catch(() => null);
+  // 400 peut contenir des erreurs métier (rupture de stock) utiles à afficher.
+  if (!res.ok) {
+    if (data && Array.isArray(data.erreurs)) {
+      return data as PublicOrderSubmitResult;
+    }
+    throw new Error((data && data.detail) || `Erreur (${res.status})`);
+  }
+  return data as PublicOrderSubmitResult;
+}
+
+export async function cancelPublicOrders(
+  liveId: number,
+  payload: { handle: string; commande_ids?: number[] },
+): Promise<PublicOrderCancelResult> {
+  const res = await fetch(buildUrl(`public/lives/${liveId}/order-form/cancel/`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    if (data && Array.isArray(data.erreurs)) {
+      return data as PublicOrderCancelResult;
+    }
+    throw new Error((data && data.detail) || `Erreur (${res.status})`);
+  }
+  return data as PublicOrderCancelResult;
 }

@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowLeft, Printer } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, Printer, Link2, Check } from 'lucide-react';
 import { LiveSession } from '../../../types';
 import { playNotificationSound } from '../../../sound';
 import { formatLiveDate } from '../utils/dateUtils';
@@ -37,23 +37,17 @@ export default function LiveSessionHeader({
     playNotificationSound('click');
   };
 
-<<<<<<< Updated upstream
-=======
   const [linkCopied, setLinkCopied] = useState(false);
   const orderFormUrl =
     selectedSession.confirmationLink ||
     `${window.location.origin}/commander/${selectedSession.id}`;
-  const commentToCopy =
-    selectedSession.confirmationComment ||
-    `📦 Pour confirmer votre commande, cliquez ici :\n${orderFormUrl}`;
 
   const handleCopyLink = async () => {
-    // On copie le texte complet (prêt à coller/épingler sur TikTok), pas seulement l'URL.
     try {
-      await navigator.clipboard.writeText(commentToCopy);
+      await navigator.clipboard.writeText(orderFormUrl);
     } catch {
       const temp = document.createElement('textarea');
-      temp.value = commentToCopy;
+      temp.value = orderFormUrl;
       document.body.appendChild(temp);
       temp.select();
       document.execCommand('copy');
@@ -64,7 +58,6 @@ export default function LiveSessionHeader({
     setTimeout(() => setLinkCopied(false), 2000);
   };
 
->>>>>>> Stashed changes
   return (
     <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div className="flex items-center gap-3">
@@ -106,24 +99,24 @@ export default function LiveSessionHeader({
 
       {/* Action buttons depending on live state */}
       <div className="flex items-center gap-2 flex-wrap">
-<<<<<<< Updated upstream
-=======
         {selectedSession.status !== 'Terminé' && (
           <button
+            type="button"
             onClick={handleCopyLink}
-            title="Copier le texte à coller/épingler manuellement dans le chat TikTok"
-            className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase transition-all cursor-pointer flex items-center gap-2 border ${
+            title="Copier le lien de confirmation"
+            className={`max-w-full px-3 py-2 rounded-xl text-[11px] font-mono transition-all cursor-pointer flex items-center gap-2 border ${
               linkCopied
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                 : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
             }`}
           >
-            {linkCopied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-            {linkCopied ? 'Texte copié !' : 'Copier lien TikTok'}
+            {linkCopied ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Link2 className="h-3.5 w-3.5 shrink-0" />}
+            <span className="truncate max-w-[220px] sm:max-w-[320px]">
+              {linkCopied ? 'Lien copié !' : orderFormUrl}
+            </span>
           </button>
         )}
 
->>>>>>> Stashed changes
         {selectedSession.status === 'Créé' && (
           <button
             onClick={handleStartClick}

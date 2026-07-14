@@ -10,8 +10,10 @@ import {
   Clock,
   AlertCircle,
   MessageCircle,
+  XCircle,
 } from 'lucide-react';
 import {
+  cancelPublicOrders,
   fetchPublicTikTokLoginUrl,
   lookupPublicOrders,
   submitPublicOrder,
@@ -23,7 +25,7 @@ interface PublicOrderFormPageProps {
   liveId: number;
 }
 
-type Step = 'identifying' | 'no_orders' | 'form' | 'success';
+type Step = 'identifying' | 'no_orders' | 'form' | 'success' | 'waiting' | 'cancelled' | 'rupture';
 
 const PLACEHOLDER_NAMES = ['Client Live', 'Client TikTok', 'Client Facebook'];
 
@@ -31,8 +33,10 @@ export default function PublicOrderFormPage({ liveId }: PublicOrderFormPageProps
   const [step, setStep] = useState<Step>('identifying');
   const [handle, setHandle] = useState('');
   const [loading, setLoading] = useState(false);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lookup, setLookup] = useState<PublicOrderLookup | null>(null);
+  const [ruptureMessages, setRuptureMessages] = useState<string[]>([]);
   const oauthStarted = useRef(false);
 
   const [nom, setNom] = useState('');
@@ -55,7 +59,12 @@ export default function PublicOrderFormPage({ liveId }: PublicOrderFormPageProps
       setAdresse(result.client?.adresse || '');
       const initialQty: Record<number, number> = {};
       result.commandes.forEach((c) => {
-        initialQty[c.commande_id] = c.quantite && c.quantite > 0 ? c.quantite : 1;
+        const max =
+          c.stock_disponible != null && c.stock_disponible > 0 ? c.stock_disponible : undefined;
+        let q = c.quantite && c.quantite > 0 ? c.quantite : 1;
+        if (q < 1) q = 1;
+        if (max != null && q > max) q = max;
+        initialQty[c.commande_id] = q;
       });
       setQuantites(initialQty);
       setStep('form');
@@ -122,9 +131,20 @@ export default function PublicOrderFormPage({ liveId }: PublicOrderFormPageProps
       setError('Veuillez remplir tous les champs obligatoires.');
       return;
     }
+    if (lookup.commandes.length === 0) {
+      setError('Aucune commande à confirmer.');
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
+      // Toujours envoyer TOUTES les commandes affichées.
+      const items = lookup.commandes.map((c) => ({
+        commande_id: c.commande_id,
+        quantite: quantites[c.commande_id] || 1,
+      }));
+
       const result = await submitPublicOrder(liveId, {
         handle: handle.trim(),
         nom: nom.trim(),
@@ -132,13 +152,51 @@ export default function PublicOrderFormPage({ liveId }: PublicOrderFormPageProps
         adresse: adresse.trim(),
         date_livraison: dateLivraison,
         heure_livraison: heureLivraison,
-        items: lookup.commandes.map((c) => ({
-          commande_id: c.commande_id,
-          quantite: quantites[c.commande_id] || 1,
-        })),
+        items,
       });
-      if (result.traitees.length === 0 && result.erreurs.length > 0) {
-        setError(result.erreurs.map((er) => er.detail).join(' • '));
+
+      const traitees = result.traitees || [];
+      const erreurs = result.erreurs || [];
+      const ruptures = erreurs.filter(
+        (er) => er.rupture_stock || /rupture/i.test(er.detail || ''),
+      );
+      const confirmed = traitees.filter((t) => t.complet);
+      const waiting = traitees.filter((t) => !t.complet);
+      const expectedIds = new Set(items.map((i) => i.commande_id));
+      const treatedIds = new Set(traitees.map((t) => t.commande_id));
+      const allTreated = [...expectedIds].every((id) => treatedIds.has(id));
+
+      if (traitees.length === 0 && ruptures.length > 0) {
+        setRuptureMessages(ruptures.map((r) => r.detail));
+        setStep('rupture');
+        return;
+      }
+
+      if (traitees.length === 0 && erreurs.length > 0) {
+        setError(erreurs.map((er) => er.detail).join(' • '));
+        return;
+      }
+
+      if (!allTreated || erreurs.length > 0) {
+        const missing = [...expectedIds].filter((id) => !treatedIds.has(id));
+        const parts = [
+          ...erreurs.map((er) => er.detail),
+          missing.length
+            ? `${missing.length} commande(s) n'ont pas pu être traitées.`
+            : null,
+        ].filter(Boolean);
+        setError(parts.join(' • '));
+        // Si au moins une a réussi, on informe mais on reste sur le formulaire
+        // pour que l'utilisateur voie ce qui reste / les erreurs.
+        if (traitees.length > 0) {
+          const remaining = lookup.commandes.filter((c) => !treatedIds.has(c.commande_id));
+          setLookup({ ...lookup, commandes: remaining });
+        }
+        return;
+      }
+
+      if (confirmed.length === 0 && waiting.length > 0) {
+        setStep('waiting');
         return;
       }
       setStep('success');
@@ -150,8 +208,59 @@ export default function PublicOrderFormPage({ liveId }: PublicOrderFormPageProps
     }
   };
 
-  const setQty = (id: number, value: number) => {
-    setQuantites((prev) => ({ ...prev, [id]: Math.max(1, value) }));
+  const handleCancelOne = async (commandeId: number, produitLabel: string) => {
+    if (!lookup || !handle) return;
+    const confirmed = window.confirm(
+      `Annuler la commande « ${produitLabel} » ? Cette action est définitive.`,
+    );
+    if (!confirmed) return;
+
+    setCancellingId(commandeId);
+    setError(null);
+    try {
+      const result = await cancelPublicOrders(liveId, {
+        handle: handle.trim(),
+        commande_ids: [commandeId],
+      });
+      if (!result.annulees.length) {
+        setError(
+          (result.erreurs || []).map((e) => e.detail).join(' • ') ||
+            "Impossible d'annuler cette commande.",
+        );
+        return;
+      }
+
+      const remaining = lookup.commandes.filter((c) => c.commande_id !== commandeId);
+      setLookup({ ...lookup, commandes: remaining });
+      setQuantites((prev) => {
+        const next = { ...prev };
+        delete next[commandeId];
+        return next;
+      });
+
+      if (remaining.length === 0) {
+        setStep('cancelled');
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Erreur lors de l'annulation.";
+      setError(message);
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
+  const maxQtyFor = (c: PublicOrderItem) => {
+    if (c.stock_disponible != null && c.stock_disponible > 0) return c.stock_disponible;
+    // Pas de stock dispo connu / liste d'attente : on garde au minimum 1.
+    if (c.stock_disponible === 0) return 1;
+    return undefined;
+  };
+
+  const setQty = (id: number, value: number, max?: number) => {
+    let next = Number.isFinite(value) ? Math.floor(value) : 1;
+    if (next < 1) next = 1;
+    if (max != null && next > max) next = max;
+    setQuantites((prev) => ({ ...prev, [id]: next }));
   };
 
   const liveTitle = lookup?.live?.titre;
@@ -233,44 +342,102 @@ export default function PublicOrderFormPage({ liveId }: PublicOrderFormPageProps
                 Vos articles réservés
               </h2>
               <div className="space-y-2">
-                {lookup.commandes.map((c: PublicOrderItem) => (
-                  <div
-                    key={c.commande_id}
-                    className="flex items-center justify-between gap-3 bg-slate-50 rounded-xl p-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-bold text-slate-800 text-sm truncate">{c.produit}</p>
-                      <p className="text-[11px] text-slate-500">
-                        <span className="font-mono font-bold text-secondary">{c.code_jp || '—'}</span>
-                        {c.taille || c.couleur
-                          ? ` • ${[c.taille, c.couleur].filter(Boolean).join(' / ')}`
-                          : ''}
-                        {c.prix_unitaire
-                          ? ` • ${Number(c.prix_unitaire).toLocaleString()} Ar`
-                          : ''}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                {lookup.commandes.map((c: PublicOrderItem) => {
+                  const qty = quantites[c.commande_id] || 1;
+                  const maxQty = maxQtyFor(c);
+                  const canDecrease = qty > 1;
+                  const canIncrease = maxQty == null || qty < maxQty;
+                  const noStock =
+                    c.en_rupture || (c.stock_disponible != null && qty > c.stock_disponible);
+                  const isCancellingThis = cancellingId === c.commande_id;
+                  return (
+                    <div
+                      key={c.commande_id}
+                      className={`rounded-xl p-3 space-y-2 ${
+                        noStock ? 'bg-amber-50 border border-amber-100' : 'bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-800 text-sm truncate">{c.produit}</p>
+                          <p className="text-[11px] text-slate-500">
+                            <span className="font-mono font-bold text-secondary">
+                              {c.code_jp || '—'}
+                            </span>
+                            {c.taille || c.couleur
+                              ? ` • ${[c.taille, c.couleur].filter(Boolean).join(' / ')}`
+                              : ''}
+                            {c.prix_unitaire
+                              ? ` • ${Number(c.prix_unitaire).toLocaleString()} Ar`
+                              : ''}
+                          </p>
+                          {c.stock_disponible != null && (
+                            <p
+                              className={`text-[10px] font-bold mt-0.5 ${
+                                noStock ? 'text-amber-600' : 'text-slate-400'
+                              }`}
+                            >
+                              {noStock
+                                ? 'Liste d’attente (stock déjà réservé)'
+                                : `Stock dispo : ${c.stock_disponible}`}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={!canDecrease || loading || cancellingId != null}
+                            onClick={() => setQty(c.commande_id, qty - 1, maxQty)}
+                            className="h-8 w-8 rounded-lg bg-white border border-slate-200 font-black text-slate-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            aria-label="Diminuer la quantité"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min={1}
+                            max={maxQty}
+                            value={qty}
+                            disabled={loading || cancellingId != null}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (raw === '') {
+                                setQuantites((prev) => ({ ...prev, [c.commande_id]: 1 }));
+                                return;
+                              }
+                              setQty(c.commande_id, Number(raw), maxQty);
+                            }}
+                            onBlur={() => setQty(c.commande_id, qty, maxQty)}
+                            className="h-8 w-12 text-center font-black text-slate-900 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-secondary disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            aria-label="Quantité"
+                          />
+                          <button
+                            type="button"
+                            disabled={!canIncrease || loading || cancellingId != null}
+                            onClick={() => setQty(c.commande_id, qty + 1, maxQty)}
+                            className="h-8 w-8 rounded-lg bg-white border border-slate-200 font-black text-slate-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            aria-label="Augmenter la quantité"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => setQty(c.commande_id, (quantites[c.commande_id] || 1) - 1)}
-                        className="h-7 w-7 rounded-lg bg-white border border-slate-200 font-black text-slate-600 cursor-pointer"
+                        onClick={() => handleCancelOne(c.commande_id, c.produit)}
+                        disabled={loading || cancellingId != null}
+                        className="w-full py-2 text-[10px] font-extrabold uppercase tracking-wider text-rose-600 bg-white hover:bg-rose-50 border border-rose-200 rounded-lg transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
                       >
-                        −
-                      </button>
-                      <span className="w-7 text-center font-black text-slate-900 text-sm">
-                        {quantites[c.commande_id] || 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setQty(c.commande_id, (quantites[c.commande_id] || 1) + 1)}
-                        className="h-7 w-7 rounded-lg bg-white border border-slate-200 font-black text-slate-600 cursor-pointer"
-                      >
-                        +
+                        {isCancellingThis ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <XCircle className="h-3.5 w-3.5" />
+                        )}
+                        Annuler cette commande
                       </button>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -334,11 +501,13 @@ export default function PublicOrderFormPage({ liveId }: PublicOrderFormPageProps
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || cancellingId != null || lookup.commandes.length === 0}
               className="w-full py-3.5 bg-secondary hover:opacity-90 text-white font-extrabold text-xs tracking-wider uppercase rounded-xl transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-md"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-              Confirmer ma commande
+              {lookup.commandes.length > 1
+                ? `Confirmer les ${lookup.commandes.length} commandes`
+                : 'Confirmer ma commande'}
             </button>
           </form>
         )}
@@ -350,9 +519,61 @@ export default function PublicOrderFormPage({ liveId }: PublicOrderFormPageProps
             </div>
             <h2 className="text-lg font-black text-slate-900">Commande enregistrée !</h2>
             <p className="text-sm text-slate-500 font-serif">
-              Merci {nom || ''}. Vos informations ont bien été transmises au vendeur. Vous serez
-              contacté(e) pour la livraison.
+              Merci {nom || ''}. Toutes vos commandes et informations ont bien été transmises au
+              vendeur. Vous serez contacté(e) pour la livraison.
             </p>
+          </div>
+        )}
+
+        {step === 'waiting' && (
+          <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-8 text-center space-y-3">
+            <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-amber-50 text-amber-600">
+              <Clock className="h-9 w-9" />
+            </div>
+            <h2 className="text-lg font-black text-slate-900">Liste d&apos;attente</h2>
+            <p className="text-sm text-slate-500 font-serif">
+              Merci {nom || ''}. Vos informations sont enregistrées. Le stock est déjà réservé
+              par d&apos;autres clients : vous serez confirmé(e) dès qu&apos;une place se libère.
+            </p>
+          </div>
+        )}
+
+        {step === 'cancelled' && (
+          <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-8 text-center space-y-3">
+            <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-rose-50 text-rose-600">
+              <XCircle className="h-9 w-9" />
+            </div>
+            <h2 className="text-lg font-black text-slate-900">Commande annulée</h2>
+            <p className="text-sm text-slate-500 font-serif">
+              Votre commande a bien été annulée. Vous pouvez commander à nouveau en commentant un
+              code JP sur le live.
+            </p>
+          </div>
+        )}
+
+        {step === 'rupture' && (
+          <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-8 text-center space-y-3">
+            <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-amber-50 text-amber-600">
+              <AlertCircle className="h-9 w-9" />
+            </div>
+            <h2 className="text-lg font-black text-slate-900">Produit en rupture de stock</h2>
+            <div className="text-sm text-slate-600 font-serif space-y-1">
+              {ruptureMessages.length > 0 ? (
+                ruptureMessages.map((msg) => <p key={msg}>{msg}</p>)
+              ) : (
+                <p>Le produit n&apos;est plus disponible. La commande n&apos;a pas été confirmée.</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setStep('form');
+                setRuptureMessages([]);
+              }}
+              className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs tracking-wider uppercase rounded-xl transition-all"
+            >
+              Retour
+            </button>
           </div>
         )}
 
