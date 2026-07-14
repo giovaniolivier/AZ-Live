@@ -72,6 +72,11 @@ export function useLives(enabled = true) {
     if (!enabled) return;
     loadLives();
     loadFacebookPages();
+    // Détection auto des lives TikTok externes : le backend sync à chaque fetch.
+    const interval = window.setInterval(() => {
+      loadLives();
+    }, 20_000);
+    return () => window.clearInterval(interval);
   }, [enabled, loadLives, loadFacebookPages]);
 
   const refreshLive = useCallback(async (id: string): Promise<LiveSession | null> => {
